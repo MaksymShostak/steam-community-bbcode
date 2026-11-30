@@ -1049,6 +1049,10 @@
       "text": "node"
     },
     {
+      "depth": 5,
+      "text": "reportUnsafeDestination"
+    },
+    {
       "depth": 4,
       "text": "Returns"
     }

@@ -70,19 +70,24 @@ type SteamUrlWidgetKind =
 ### steamTextWithUrlWidgets()
 
 ```ts
-function steamTextWithUrlWidgets(node): (Text | SteamLink)[];
+function steamTextWithUrlWidgets(node, reportUnsafeDestination): (Text | SteamLink)[];
 ```
 
-Type references: [`SteamLink`](steam-mdast-nodes.md#steamlink), [`SteamTextSyntax`](../steam/steam-bbcode-syntax.md#steamtextsyntax).
+Type references: [`SteamLink`](steam-mdast-nodes.md#steamlink), [`SteamTextSyntax`](../steam/steam-bbcode-syntax.md#steamtextsyntax), [`SourceSpan`](../index-1.md#sourcespan).
 
 Split one literal source text node into native text/link nodes, retaining UTF-16 source spans.
 Opaque regions and active link labels never call this.
+A recognized destination refused by resource policy stays in the text run.
 
 #### Parameters
 
 ##### node
 
 [`SteamTextSyntax`](../steam/steam-bbcode-syntax.md#steamtextsyntax)
+
+##### reportUnsafeDestination
+
+(`sourceSpan`) => `void`
 
 #### Returns
 

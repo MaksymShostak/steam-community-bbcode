@@ -56,6 +56,10 @@ Parsing that output retains the source newline within the paragraph, with textua
 These target normalizations leave the immutable source syntax and Steam MDAST unchanged.
 Only ASCII layout whitespace separates structural table rows/cells; non-ASCII whitespace there remains diagnosed source content.
 
+A recognized bare widget that fails resource URL policy remains literal and yields an input-scoped `STEAM_UNSAFE_URL_PRESERVED` warning with unsupported fidelity and the matched source span.
+The CLI retains converted output and returns status 1 under `--fail-on=unsupported`.
+Under the default policy this warning alone yields status 0.
+
 Forward `coverage.constructs` records occurrences with construct identity, fidelity and source span.
 Repeated constructs have repeated outcomes.
 It is not a percentage of the registry.

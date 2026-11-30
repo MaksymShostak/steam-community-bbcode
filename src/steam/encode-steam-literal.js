@@ -1,18 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * Encode literal text into opaque Steam regions. Each opening bracket has its
- * own region, so even a case-varied noparse closing delimiter cannot terminate
- * the region containing user text. This encodes text; it never parses markup.
+ * Emit opaque Steam regions one fragment at a time so the caller can charge
+ * its output budget before retaining them. Each opening bracket has its own
+ * region and cannot form a closing delimiter with the adjacent literal run.
  * @param {string} value
- * @returns {string}
+ * @param {(fragment: string) => void} append
  */
-export function encodeSteamLiteral(value) {
-  return value
-    .split("[")
-    .map(
-      (part, index) =>
-        (index === 0 ? "" : "[noparse][[/noparse]") +
-        (part ? `[noparse]${part}[/noparse]` : ""),
-    )
-    .join("");
+export function emitSteamLiteral(value, append) {
+  let start = 0;
+  while (start < value.length) {
+    const bracket = value.indexOf("[", start);
+    const end = bracket === -1 ? value.length : bracket;
+    if (end > start) {
+      append("[noparse]");
+      append(value.slice(start, end));
+      append("[/noparse]");
+    }
+    if (bracket === -1) return;
+    append("[noparse][[/noparse]");
+    start = bracket + 1;
+  }
 }

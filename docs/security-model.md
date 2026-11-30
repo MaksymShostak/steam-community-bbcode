@@ -27,6 +27,8 @@ Code containing a Steam code closer is preserved as literal source instead of be
 The URL policy uses WHATWG URL parsing after rejecting controls and backslashes.
 Forward links allow HTTP/HTTPS, relative references and `mailto:`; images do not allow `mailto:`. Reverse resources require safe absolute URLs and reject Steam delimiter/quote characters.
 Resource destinations are never fetched or verified for existence.
+The same destination policy applies to the original matched text of a bare URL widget.
+If a recognized widget fails that policy, conversion preserves its text and reports an input-scoped warning at the match.
 Guide-local image identifiers remain unresolved without a URL.
 
 CLI file paths are explicit operator arguments.
@@ -45,12 +47,14 @@ For other inputs, the defaults below apply unless the caller overrides them.
 | Nesting depth      | 128                      | 128                        | Forward during grammar descent; reverse after native GFM parsing   |
 | Node count         | 100,000 source nodes     | 100,000 native MDAST nodes | Forward during grammar traversal; reverse after native GFM parsing |
 | Attribute bytes    | 65,536 per construct     | Not applicable             | Forward source header check                                        |
-| UTF-8 output bytes | No separate output quota | 8,388,608                  | Reverse rendered subtree assembly                                  |
+| UTF-8 output bytes | No separate output quota | 8,388,608                  | While emitting reverse text, including markup and separators       |
 
 Limits must be positive safe integers; nesting overrides cannot exceed 256.
 Forward node counting excludes grammar bookkeeping and attribute tokens.
 Reverse counting includes the root at depth zero.
 A violated conversion limit returns input-scoped error diagnostics and no partial target.
+Forward conversion stops before GFM lowering, the source whitespace scan, serialization and renderer diagnostics when the parser refuses the input.
+Reverse conversion checks each output fragment against the remaining UTF-8 budget before retaining it.
 CLI acquisition failures return status 2 without a conversion result.
 
 These controls do not bound all tokenizer/parser allocations, total process memory, concurrent work or elapsed time.

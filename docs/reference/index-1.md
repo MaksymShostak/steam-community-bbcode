@@ -796,6 +796,7 @@ Type references: [`PartialConversionResult`](#partialconversionresult), [`GfmCon
 
 Convert a documented subset of GFM into Steam Community BBCode.
 Unsupported source semantics are reported separately from forward coverage.
+Charge the output budget as Steam text is emitted and return no partial result.
 This pure function does not read files, fetch URLs or render arbitrary HTML.
 
 #### Parameters
@@ -832,6 +833,7 @@ Type references: [`ConversionCoverage`](diagnostics/conversion-result.md#convers
 
 Convert Steam source to GFM and retain per-input diagnostics and fidelity.
 Markdown syntax and escaping belong to the maintained native serializer.
+A fatal parser diagnostic ends conversion before inspecting source for GFM.
 
 #### Parameters
 

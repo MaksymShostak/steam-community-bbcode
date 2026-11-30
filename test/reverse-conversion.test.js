@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
+import { Buffer } from "node:buffer";
 import test from "node:test";
 import { fromMarkdown } from "mdast-util-from-markdown";
 import { gfmFromMarkdown } from "mdast-util-gfm";
@@ -175,6 +176,108 @@ test("reverse accepts exact UTF-8 and tree limits and rejects invalid JavaScript
   ]) {
     assert.throws(() =>
       Reflect.apply(gfmToSteamCommunityBbcode, undefined, ["x", options]),
+    );
+  }
+});
+
+test("reverse stops assembling later siblings as soon as the aggregate budget is spent", (context) => {
+  const source = "#### Info\n\nB\n\nLater text";
+  const expected =
+    "[noparse]#### Info[/noparse]\n\n[noparse]B[/noparse]\n\n[noparse]Later text[/noparse]";
+  const exactBytes = Buffer.byteLength(expected, "utf8");
+  const accepted = gfmToSteamCommunityBbcode(source, {
+    resourceLimits: { maxOutputBytes: exactBytes },
+  });
+  assert.equal(accepted.value, expected);
+  assert.equal(accepted.unsupportedSourceNodes[0]?.nodeType, "heading");
+  assert.deepEqual(
+    accepted.coverage.sourceNodes.map(({ nodeType, fidelity }) => [
+      nodeType,
+      fidelity,
+    ]),
+    [
+      ["root", "equivalent"],
+      ["heading", "unsupported"],
+      ["text", "unsupported"],
+      ["paragraph", "equivalent"],
+      ["text", "equivalent"],
+      ["paragraph", "equivalent"],
+      ["text", "equivalent"],
+    ],
+  );
+  // The first two blocks and separator take 50 bytes. This observation of
+  // native sizing through the public caller distinguishes late assembly.
+  const measurement = context.mock.method(Buffer, "byteLength");
+  const rejected = gfmToSteamCommunityBbcode(source, {
+    resourceLimits: { maxOutputBytes: 49 },
+  });
+  assert.equal(rejected.value, "");
+  assert.deepEqual(
+    rejected.diagnostics.map(({ code }) => code),
+    ["GFM_MAX_OUTPUT_BYTES_EXCEEDED"],
+  );
+  assert.deepEqual(rejected.unsupportedSourceNodes, []);
+  assert.deepEqual(rejected.coverage.sourceNodes, []);
+  const measured = measurement.mock.calls.map(
+    ({ arguments: [input] }) => input,
+  );
+  assert.equal(measured[0], source);
+  assert.ok(measured.length > 1);
+  assert.ok(
+    measured
+      .slice(1)
+      .every(
+        (input) => typeof input === "string" && !input.includes("Later text"),
+      ),
+  );
+});
+
+test("reverse charges table markup, brackets and multibyte text at the exact aggregate boundary", () => {
+  const source = "| H | J |\n| - | - |\n| é [ | **B** |";
+  const expected =
+    "[table][tr][th][noparse]H[/noparse][/th][th][noparse]J[/noparse][/th][/tr]" +
+    "[tr][td][noparse]é [/noparse][noparse][[/noparse][/td][td][b][noparse]B[/noparse][/b][/td][/tr][/table]";
+  const bytes = Buffer.byteLength(expected, "utf8");
+  const accepted = gfmToSteamCommunityBbcode(source, {
+    resourceLimits: { maxOutputBytes: bytes },
+  });
+  assert.equal(accepted.value, expected);
+  assert.deepEqual(accepted.diagnostics, []);
+  assert.deepEqual(
+    targetTree(accepted.value),
+    semanticProjection(
+      fromMarkdown(source, {
+        extensions: [gfm()],
+        mdastExtensions: gfmFromMarkdown(),
+      }),
+    ),
+  );
+  const rejected = gfmToSteamCommunityBbcode(source, {
+    resourceLimits: { maxOutputBytes: bytes - 1 },
+  });
+  assert.equal(rejected.value, "");
+  assert.equal(rejected.diagnostics[0]?.code, "GFM_MAX_OUTPUT_BYTES_EXCEEDED");
+  assert.deepEqual(rejected.coverage.sourceNodes, []);
+});
+
+test("reverse uses UTF-8 costs while retaining original JavaScript code units", () => {
+  for (const [text, bytes] of /** @type {[string, number][]} */ ([
+    ["😀", 23],
+    ["\uD800", 22],
+    ["\uDC00", 22],
+  ])) {
+    const accepted = gfmToSteamCommunityBbcode(text, {
+      resourceLimits: { maxOutputBytes: bytes },
+    });
+    assert.equal(accepted.value, "[noparse]" + text + "[/noparse]");
+    assert.deepEqual(accepted.diagnostics, []);
+    const rejected = gfmToSteamCommunityBbcode(text, {
+      resourceLimits: { maxOutputBytes: bytes - 1 },
+    });
+    assert.equal(rejected.value, "");
+    assert.equal(
+      rejected.diagnostics[0]?.code,
+      "GFM_MAX_OUTPUT_BYTES_EXCEEDED",
     );
   }
 });
