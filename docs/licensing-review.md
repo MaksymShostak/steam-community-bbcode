@@ -135,3 +135,12 @@ Both packages include full MIT licence notices, inspected in their installed pac
 Prettier credits James Long and contributors; eslint-config-prettier credits Simon Lydell and contributors.
 Their notices must accompany any redistribution of those tools; neither tool enters the converter's production package boundary.
 The native npm 12.0.2 lock update has SHA-256 `ebc851735273a24d261ad9f34032ef1b7259a85c708a5bc1bf746e584dbdc762`.
+
+## Dependency refresh on 30 November 2026
+
+`mdast-util-to-markdown` 2.2.5 is the sole production dependency update in this refresh.
+Its installed MIT licence has SHA-256 `dd1081884a92952802f4803110a6bb543acea9a814c786d58605b4c1219b5ebb`, identical to the [2.2.3 licence](https://github.com/syntax-tree/mdast-util-to-markdown/blob/2.2.3/license).
+The new root lockfile entries are development-only and declare MIT.
+
+The BBob parser, helper and type packages are locked at 4.5.0 in the isolated comparator.
+Each installed MIT notice has SHA-256 `a2f19878ad19b733e3b97f0118f0282c2ba70e6161076539fa4c23b9158dfe91`, matching the earlier [BBob review](software-selection.md#rights-and-boundaries).
