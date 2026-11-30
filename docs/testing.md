@@ -151,12 +151,16 @@ The HTTP-success regression tests reject missing structures, active script marku
 
 Each opt-in live run sends only the hardcoded synthetic public cases to GitHub's Markdown API in GFM mode, without credentials or repository context.
 It retains requests, responses, expected HTML, timestamps, request IDs and hashes in a new `artifacts/github-rendering/run-*` directory.
+Each provenance record identifies its scenario and primary or reference role.
 
 All three cases passed a fresh live run on 10 September 2026.
 This is endpoint-specific HTML evidence; it does not assert browser interaction, live Steam acceptance or every GitHub surface's presentation.
 
 The `steam-community-bbcode-renderer.yml` workflow runs the same command weekly and on manual dispatch, with a production-only locked install.
-Its reporting step uses the exact directory emitted by the current invocation, including after a renderer failure, and streams requests, responses and provenance into logs instead of uploading an archive.
+Its reporting step uses the exact directory emitted by the current invocation and streams available evidence into logs, including after a renderer failure.
+A successful report requires each selected case's request, response and provenance, including the flow reference.
+The reporter matches the stored request and response bytes to their provenance hashes and identifies missing or mismatched files.
+For a local single-case run, pass the same `--scenario` to the reporter with the emitted directory.
 It is separate from mutation testing and has a ten-minute job limit.
 
 Its syntax passes native actionlint; remote scheduling is not active because the owner requires all current changes to stay local.

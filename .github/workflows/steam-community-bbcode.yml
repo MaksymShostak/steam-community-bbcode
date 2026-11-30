@@ -150,6 +150,9 @@ jobs:
     if: needs.selection.outputs.package-required == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 15
+    outputs:
+      artifact_id: ${{ steps.archive.outputs.artifact-id }}
+      tarball_sha256: ${{ steps.identity.outputs.tarball_sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -167,10 +170,28 @@ jobs:
         env:
           EVIDENCE_OUTCOME: ${{ job.status }}
         run: npm run generate:ci-evidence -- --mode archive
+      - name: Bind the qualified consumer archive to this job
+        id: identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          filename=$(jq -er '.filename | strings' artifacts/pack-actual.json)
+          [[ "$filename" =~ ^steam-community-bbcode-[A-Za-z0-9.+-]+\.tgz$ ]]
+          archive="artifacts/$filename"
+          archives=(artifacts/*.tgz)
+          test "${#archives[@]}" -eq 1
+          [[ "${archives[0]}" == "$archive" && -f "$archive" && ! -L "$archive" ]]
+          test "$(realpath -- "$archive")" = "$(pwd -P)/$archive"
+          digest=$(jq -er '.archiveSha256 | strings' artifacts/consumer-report.json)
+          [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+          printf '%s  %s\n' "$digest" "$archive" | sha256sum --check --strict
+          printf 'path=%s\ntarball_sha256=%s\n' "$archive" "$digest" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: archive
         with:
           name: bbcode-consumer-archive
-          path: artifacts/steam-community-bbcode-*.tgz
+          path: ${{ steps.identity.outputs.path }}
           if-no-files-found: error
           retention-days: 7
   consumers:
@@ -178,7 +199,8 @@ jobs:
     if: needs.selection.outputs.package-required == 'true'
     uses: ./.github/workflows/node-consumers.yml
     with:
-      artifact: bbcode-consumer-archive
+      artifact-id: ${{ needs.consumer-archive.outputs.artifact_id }}
+      tarball-sha256: ${{ needs.consumer-archive.outputs.tarball_sha256 }}
   mutation:
     name: BBCode / Mutation / ${{ matrix.profile }}
     if: ${{ needs.selection.outputs.package-required == 'true' && inputs.run-mutation == true }}

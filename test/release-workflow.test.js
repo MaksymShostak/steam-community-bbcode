@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readFileSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { execFileSync, spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -31,6 +38,289 @@ function workflowBash() {
       )
     : "bash";
 }
+
+/** Read the shell executed by Actions, so tests cover the checked-in gates.
+ * @param {string} workflow @param {string} job @param {string} name
+ */
+function workflowStep(workflow, job, name) {
+  const steps = readWorkflow(workflow).document.getIn(
+    ["jobs", job, "steps"],
+    true,
+  );
+  assert.ok(isSeq(steps));
+  const step = steps.items.find(
+    (item) => isMap(item) && item.get("name") === name,
+  );
+  assert.ok(isMap(step), name);
+  const command = step.get("run");
+  assert.equal(typeof command, "string");
+  assert.ok(typeof command === "string");
+  return command;
+}
+
+const archiveName = "steam-community-bbcode-1.0.0-rc.1.tgz";
+const archiveSha256 =
+  "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+
+test("the preliminary upload selects the archive from its native pack and consumer receipts", (context) => {
+  const workflow = readWorkflow("steam-community-bbcode").document;
+  const steps = workflow.getIn(["jobs", "consumer-archive", "steps"], true);
+  assert.ok(isSeq(steps));
+  const upload = steps.items.find(
+    (step) => isMap(step) && step.get("id") === "archive",
+  );
+  assert.ok(isMap(upload));
+  assert.equal(
+    upload.getIn(["with", "path"]),
+    "${{ steps.identity.outputs.path }}",
+  );
+  assert.equal(
+    workflow.getIn(["jobs", "consumer-archive", "outputs", "artifact_id"]),
+    "${{ steps.archive.outputs.artifact-id }}",
+  );
+  const command = workflowStep(
+    "steam-community-bbcode",
+    "consumer-archive",
+    "Bind the qualified consumer archive to this job",
+  );
+  const environment = repositoryJqEnvironment();
+  const directory = mkdtempSync(join(tmpdir(), "bbcode-producer-archive-"));
+  context.after(() => rmSync(directory, { recursive: true }));
+  const artifacts = join(directory, "artifacts");
+  const output = join(directory, "step-output.txt");
+  mkdirSync(artifacts);
+  writeFileSync(
+    join(artifacts, "pack-actual.json"),
+    JSON.stringify({ filename: archiveName }),
+  );
+  writeFileSync(
+    join(artifacts, "consumer-report.json"),
+    JSON.stringify({ archiveSha256 }),
+  );
+  /** @param {string} bytes */
+  function run(bytes) {
+    writeFileSync(join(artifacts, archiveName), bytes);
+    const result = spawnSync(
+      workflowBash(),
+      [
+        "--noprofile",
+        "--norc",
+        "-eo",
+        "pipefail",
+        "-c",
+        'hash -p "$REPOSITORY_JQ_EXECUTABLE" jq\n' + command,
+      ],
+      {
+        cwd: directory,
+        encoding: "utf8",
+        windowsHide: true,
+        env: { ...environment, GITHUB_OUTPUT: output },
+      },
+    );
+    assert.equal(result.error, undefined);
+    return result;
+  }
+  const changed = run("changed");
+  assert.equal(changed.status, 1, changed.stderr);
+  assert.equal(existsSync(output), false);
+  const correct = run("abc");
+  assert.equal(correct.status, 0, correct.stderr);
+  assert.equal(
+    readFileSync(output, "utf8").replaceAll("\r\n", "\n"),
+    "path=artifacts/" +
+      archiveName +
+      "\ntarball_sha256=" +
+      archiveSha256 +
+      "\n",
+  );
+  writeFileSync(join(artifacts, "another-package.tgz"), "another fixture");
+  const extra = run("abc");
+  assert.equal(extra.status, 1, extra.stderr);
+});
+
+test("the reusable consumer only installs the producer's exact tarball", (context) => {
+  const directory = mkdtempSync(join(tmpdir(), "bbcode-consumer-gate-"));
+  context.after(() => rmSync(directory, { recursive: true }));
+  const transfer = join(directory, "artifacts", "consumer-candidate");
+  mkdirSync(transfer, { recursive: true });
+  writeFileSync(join(transfer, archiveName), "abc");
+  const command = workflowStep(
+    "node-consumers",
+    "consumer",
+    "Check the retained package on the consumer runtime",
+  );
+
+  /** @param {string} expectedDigest */
+  function probe(expectedDigest) {
+    // Replace the install effect only. The checked-in shell still decides
+    // whether to call it and which archive is passed.
+    const recorder = 'npm() { printf \'%s\\n\' "install-boundary" "$@"; }\n';
+    const result = spawnSync(
+      workflowBash(),
+      ["--noprofile", "--norc", "-eo", "pipefail", "-c", recorder + command],
+      {
+        cwd: directory,
+        encoding: "utf8",
+        windowsHide: true,
+        env: {
+          ...process.env,
+          EXPECTED_TARBALL_SHA256: expectedDigest,
+          CONSUMER_NODE: "fixture-node",
+          NODE_TYPES_MAJOR: "22",
+        },
+      },
+    );
+    assert.equal(result.error, undefined);
+    return result;
+  }
+  const ordinary = probe(archiveSha256);
+  assert.equal(ordinary.status, 0, ordinary.stderr);
+  assert.deepEqual(ordinary.stdout.split(/\r?\n/u).slice(-13, -1), [
+    "install-boundary",
+    "run",
+    "test:package",
+    "--",
+    "--archive",
+    "artifacts/consumer-candidate/" + archiveName,
+    "--runtime",
+    "fixture-node",
+    "--node-types",
+    "22",
+    "--output",
+    "artifacts/consumer-qualification",
+  ]);
+  const descriptor = '{"schemaVersion":2}';
+  writeFileSync(join(transfer, "candidate.json"), descriptor);
+  const retained = probe(archiveSha256);
+  assert.equal(retained.status, 0, retained.stderr);
+  assert.equal(retained.stdout, ordinary.stdout);
+  const descriptorHash = createHash("sha256").update(descriptor).digest("hex");
+  for (const expected of ["", "not-a-digest", descriptorHash]) {
+    const refused = probe(expected);
+    assert.equal(refused.status, 1, refused.stderr);
+    assert.doesNotMatch(refused.stdout, /install-boundary/u);
+  }
+  writeFileSync(join(transfer, "another-package.tgz"), "another fixture");
+  const ambiguous = probe(archiveSha256);
+  assert.equal(ambiguous.status, 1, ambiguous.stderr);
+  assert.doesNotMatch(ambiguous.stdout, /install-boundary/u);
+});
+
+test("the producer identity gate refuses blank or multiple artifact IDs", () => {
+  const command = workflowStep(
+    "node-consumers",
+    "consumer",
+    "Check the producing archive identity",
+  );
+  for (const [id, digest, status] of [
+    ["4321", archiveSha256, 0],
+    ["", archiveSha256, 1],
+    ["4321,4322", archiveSha256, 1],
+    ["0", archiveSha256, 1],
+    ["4321", "", 1],
+  ]) {
+    const result = spawnSync(
+      workflowBash(),
+      ["--noprofile", "--norc", "-eo", "pipefail", "-c", command],
+      {
+        encoding: "utf8",
+        windowsHide: true,
+        env: {
+          ...process.env,
+          CANDIDATE_ARTIFACT_ID: String(id),
+          EXPECTED_TARBALL_SHA256: String(digest),
+        },
+      },
+    );
+    assert.equal(result.error, undefined);
+    assert.equal(result.status, status, result.stderr);
+  }
+});
+
+test("the checkout-free publisher passes the pinned descriptor's exact archive to npm", (context) => {
+  const environment = repositoryJqEnvironment();
+  const command = workflowStep(
+    "steam-community-bbcode-release",
+    "publish",
+    "Verify and publish the retained bytes through npm OIDC",
+  );
+  const directory = mkdtempSync(join(tmpdir(), "bbcode-publish-bytes-"));
+  context.after(() => rmSync(directory, { recursive: true }));
+  const output = join(directory, "step-output.txt");
+  const descriptor = JSON.stringify({
+    tarball: { filename: archiveName, sha256: archiveSha256 },
+  });
+  const descriptorHash = createHash("sha256").update(descriptor).digest("hex");
+  writeFileSync(join(directory, "candidate.json"), descriptor);
+
+  /** @param {string} bytes @param {string} attempt @param {string} [expectedDigest] */
+  function probe(bytes, attempt, expectedDigest = archiveSha256) {
+    writeFileSync(join(directory, archiveName), bytes);
+    const actualSha256 = createHash("sha256").update(bytes).digest("hex");
+    // Both fixture manifests agree with their files. Only the pinned
+    // descriptor authorizes the bytes passed to the publication boundary.
+    writeFileSync(
+      join(directory, "SHA256SUMS"),
+      [
+        descriptorHash + "  candidate.json",
+        actualSha256 + "  " + archiveName,
+        "",
+      ].join("\n"),
+    );
+    const recorder =
+      'hash -p "$REPOSITORY_JQ_EXECUTABLE" jq\nnpm() { printf \'%s\\n\' "publish-boundary" "$@"; }\n';
+    const result = spawnSync(
+      workflowBash(),
+      ["--noprofile", "--norc", "-eo", "pipefail", "-c", recorder + command],
+      {
+        cwd: directory,
+        encoding: "utf8",
+        windowsHide: true,
+        env: {
+          ...environment,
+          CANDIDATE_SHA256: descriptorHash,
+          EXPECTED_TARBALL_SHA256: expectedDigest,
+          RELEASE_VERSION: "1.0.0-rc.1",
+          RELEASE_TAG: "next",
+          GITHUB_RUN_ATTEMPT: attempt,
+          GITHUB_OUTPUT: output,
+        },
+      },
+    );
+    assert.equal(result.error, undefined);
+    return result;
+  }
+  const changed = probe("different benign bytes", "1");
+  assert.equal(changed.status, 1, changed.stderr);
+  assert.doesNotMatch(changed.stdout, /publish-boundary/u);
+  assert.equal(existsSync(output), false);
+  const differentConsumer = probe("abc", "1", descriptorHash);
+  assert.equal(differentConsumer.status, 1, differentConsumer.stderr);
+  assert.doesNotMatch(differentConsumer.stdout, /publish-boundary/u);
+  assert.equal(existsSync(output), false);
+  const accepted = probe("abc", "2");
+  assert.equal(accepted.status, 0, accepted.stderr);
+  assert.deepEqual(
+    accepted.stdout.split(/\r?\n/u).slice(-11, -1),
+    [
+      "publish-boundary",
+      "publish",
+      archiveName,
+      "--ignore-scripts",
+      "--provenance",
+      "--access",
+      "public",
+      "--tag",
+      "next",
+    ].concat("--registry=https://registry.npmjs.org/"),
+  );
+  assert.equal(readFileSync(output, "utf8").trim(), "attempt=2");
+  writeFileSync(join(directory, "another-package.tgz"), "another fixture");
+  const extra = probe("abc", "3");
+  assert.equal(extra.status, 1, extra.stderr);
+  assert.doesNotMatch(extra.stdout, /publish-boundary/u);
+  assert.equal(readFileSync(output, "utf8").trim(), "attempt=2");
+});
 
 test("actual publication gate accepts exact identity and rejects mismatched inputs", () => {
   const { document } = readWorkflow("steam-community-bbcode-release");
@@ -402,4 +692,32 @@ test("release uses root consumers and explicit immutable checkout without privil
     assert.equal(download.getIn(["with", "run-id"]), undefined);
     assert.equal(download.getIn(["with", "repository"]), undefined);
   }
+});
+
+test("registry reporting requires the current verifier step's two identity outputs", () => {
+  const { document } = readWorkflow("steam-community-bbcode-release");
+  const steps = document.getIn(["jobs", "verify_registry", "steps"], true);
+  assert.ok(isSeq(steps));
+  const verifier = steps.items.find(
+    (step) => isMap(step) && step.get("id") === "verification",
+  );
+  const reporter = steps.items.find(
+    (step) =>
+      isMap(step) &&
+      step.get("name") === "Report registry verification evidence",
+  );
+  assert.ok(isMap(reporter) && isMap(verifier));
+  assert.ok(steps.items.indexOf(verifier) < steps.items.indexOf(reporter));
+  assert.equal(
+    reporter.getIn(["env", "REGISTRY_INVOCATION_ID"]),
+    "${{ steps.verification.outputs.invocation-id }}",
+  );
+  assert.equal(
+    reporter.getIn(["env", "REGISTRY_TARBALL_SHA256"]),
+    "${{ steps.verification.outputs.tarball-sha256 }}",
+  );
+  assert.match(
+    String(reporter.get("run")),
+    /--registry-invocation-id "\$REGISTRY_INVOCATION_ID" --registry-tarball-sha256 "\$REGISTRY_TARBALL_SHA256"/u,
+  );
 });

@@ -2,8 +2,12 @@ name: Node consumer compatibility
 on:
   workflow_call:
     inputs:
-      artifact:
-        description: Artifact containing the single archive to qualify
+      artifact-id:
+        description: Same-run upload ID of the producer's artifact
+        required: true
+        type: string
+      tarball-sha256:
+        description: Producer SHA-256 of the single npm tarball
         required: true
         type: string
 permissions:
@@ -51,20 +55,35 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npm --prefix "tooling/node-types/$NODE_TYPES_MAJOR" ci --ignore-scripts
+      - name: Check the producing archive identity
+        env:
+          CANDIDATE_ARTIFACT_ID: ${{ inputs.artifact-id }}
+          EXPECTED_TARBALL_SHA256: ${{ inputs.tarball-sha256 }}
+        run: |
+          set -euo pipefail
+          [[ "$CANDIDATE_ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]
+          [[ "$EXPECTED_TARBALL_SHA256" =~ ^[0-9a-f]{64}$ ]]
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: ${{ inputs.artifact }}
+          artifact-ids: ${{ inputs.artifact-id }}
           path: artifacts/consumer-candidate
+          merge-multiple: true
           digest-mismatch: error
       - name: Check the retained package on the consumer runtime
         env:
           CONSUMER_NODE: ${{ steps.runtime.outputs.path }}
           NODE_TYPES_MAJOR: ${{ steps.runtime.outputs.major }}
+          EXPECTED_TARBALL_SHA256: ${{ inputs.tarball-sha256 }}
         run: |
-          archives=(artifacts/consumer-candidate/steam-community-bbcode-*.tgz)
+          set -euo pipefail
+          shopt -s nullglob
+          archives=(artifacts/consumer-candidate/*.tgz)
           test "${#archives[@]}" -eq 1
-          test -f "${archives[0]}"
-          npm run test:package -- --archive "${archives[0]}" --runtime "$CONSUMER_NODE" --node-types "$NODE_TYPES_MAJOR" --output artifacts/consumer-qualification 2>&1 | tee consumer-qualification.log
+          archive="${archives[0]}"
+          [[ "${archive##*/}" =~ ^steam-community-bbcode-[A-Za-z0-9.+-]+\.tgz$ && -f "$archive" && ! -L "$archive" ]]
+          test "$(realpath -- "$archive")" = "$(pwd -P)/$archive"
+          printf '%s  %s\n' "$EXPECTED_TARBALL_SHA256" "$archive" | sha256sum --check --strict
+          npm run test:package -- --archive "$archive" --runtime "$CONSUMER_NODE" --node-types "$NODE_TYPES_MAJOR" --output artifacts/consumer-qualification 2>&1 | tee consumer-qualification.log
       - name: Report exact environment, archive identity and consumer results
         if: ${{ !cancelled() }}
         env:

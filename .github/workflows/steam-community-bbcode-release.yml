@@ -45,6 +45,7 @@ jobs:
     outputs:
       artifact_id: ${{ steps.archive.outputs.artifact-id }}
       candidate_sha256: ${{ steps.identity.outputs.sha256 }}
+      tarball_sha256: ${{ steps.identity.outputs.tarball_sha256 }}
       candidate_attempt: ${{ steps.identity.outputs.attempt }}
       node: ${{ steps.runtime.outputs.node }}
       npm: ${{ steps.runtime.outputs.npm }}
@@ -114,9 +115,13 @@ jobs:
       - name: Bind the candidate metadata to this job
         id: identity
         working-directory: artifacts/release-transfer
+        shell: bash
         run: |
-          echo "sha256=$(sha256sum candidate.json | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
-          echo "attempt=$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          tarball_sha256=$(jq -er '.tarball.sha256 | strings' candidate.json)
+          [[ "$tarball_sha256" =~ ^[0-9a-f]{64}$ ]]
+          descriptor_sha256=$(sha256sum candidate.json | cut -d ' ' -f 1)
+          printf 'sha256=%s\ntarball_sha256=%s\nattempt=%s\n' "$descriptor_sha256" "$tarball_sha256" "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - name: Retain the candidate from this run
         id: archive
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -131,7 +136,8 @@ jobs:
     needs: candidate
     uses: ./.github/workflows/node-consumers.yml
     with:
-      artifact: steam-community-bbcode-candidate
+      artifact-id: ${{ needs.candidate.outputs.artifact_id }}
+      tarball-sha256: ${{ needs.candidate.outputs.tarball_sha256 }}
 
   publish:
     name: Publish the qualified archive
@@ -237,14 +243,27 @@ jobs:
         working-directory: candidate
         env:
           RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_VERSION: ${{ inputs.version }}
+          CANDIDATE_SHA256: ${{ needs.candidate.outputs.candidate_sha256 }}
+          EXPECTED_TARBALL_SHA256: ${{ needs.candidate.outputs.tarball_sha256 }}
         shell: bash
         run: |
           set -euo pipefail
-          sha256sum --check --strict SHA256SUMS
-          archives=(steam-community-bbcode-*.tgz)
+          shopt -s nullglob
+          [[ "$CANDIDATE_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          [[ -f candidate.json && ! -L candidate.json ]]
+          printf '%s  candidate.json\n' "$CANDIDATE_SHA256" | sha256sum --check --strict
+          archive=$(jq -er '.tarball.filename | strings' candidate.json)
+          [[ "$archive" =~ ^steam-community-bbcode-[A-Za-z0-9.+-]+\.tgz$ ]]
+          test "$archive" = "steam-community-bbcode-$RELEASE_VERSION.tgz"
+          digest=$(jq -er '.tarball.sha256 | strings' candidate.json)
+          [[ "$digest" =~ ^[0-9a-f]{64}$ && "$digest" == "$EXPECTED_TARBALL_SHA256" ]]
+          archives=(*.tgz)
           test "${#archives[@]}" -eq 1
-          test -f "${archives[0]}"
-          npm publish "${archives[0]}" --ignore-scripts --provenance --access public --tag "$RELEASE_TAG" --registry=https://registry.npmjs.org/
+          [[ "${archives[0]}" == "$archive" && -f "$archive" && ! -L "$archive" ]]
+          sha256sum --check --strict SHA256SUMS
+          printf '%s  %s\n' "$digest" "$archive" | sha256sum --check --strict
+          npm publish "$archive" --ignore-scripts --provenance --access public --tag "$RELEASE_TAG" --registry=https://registry.npmjs.org/
           echo "attempt=$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
 
   verify_registry:
@@ -277,6 +296,7 @@ jobs:
         working-directory: candidate
         run: sha256sum --check --strict SHA256SUMS
       - name: Verify public bytes, signatures, provenance and consumers
+        id: verification
         env:
           RELEASE_TAG: ${{ inputs.tag }}
           PUBLICATION_ATTEMPT: ${{ needs.publish.outputs.publication_attempt }}
@@ -285,4 +305,10 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           EVIDENCE_OUTCOME: ${{ job.status }}
-        run: npm run generate:ci-evidence -- --mode registry --registry-directory registry-verification
+          REGISTRY_INVOCATION_ID: ${{ steps.verification.outputs.invocation-id }}
+          REGISTRY_TARBALL_SHA256: ${{ steps.verification.outputs.tarball-sha256 }}
+        run: >-
+          npm run generate:ci-evidence -- --mode registry
+          --registry-directory registry-verification
+          --registry-invocation-id "$REGISTRY_INVOCATION_ID"
+          --registry-tarball-sha256 "$REGISTRY_TARBALL_SHA256"

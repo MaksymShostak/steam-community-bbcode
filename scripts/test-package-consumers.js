@@ -28,6 +28,7 @@ assert.ok(npmCli, "Use npm run test:package.");
 const { values } = parseArgs({
   options: {
     output: { type: "string" },
+    "require-existing-output": { type: "boolean", default: false },
     coordinate: { type: "string" },
     integrity: { type: "string" },
     audit: { type: "boolean", default: false },
@@ -39,7 +40,14 @@ const { values } = parseArgs({
 const artifacts = values.output
   ? resolve(values.output)
   : join(root, "artifacts");
-await mkdir(artifacts, { recursive: true });
+// The registry verifier owns the staging directory. Its child must not
+// recreate an abandoned pathname after that invocation's output is moved.
+if (values["require-existing-output"])
+  assert.ok(
+    (await lstat(artifacts)).isDirectory(),
+    "Consumer output must be an existing directory.",
+  );
+else await mkdir(artifacts, { recursive: true });
 
 /** @param {string[]} args @param {string} cwd @param {string} [input] */
 function run(args, cwd, input = "", executable = process.execPath) {

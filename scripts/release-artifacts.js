@@ -250,6 +250,26 @@ export async function verifyExpectedProvenance(
   assertProvenanceClaims(candidate, bundle, publicationAttempt);
 }
 
+/** @param {string} candidateAttempt @param {string} [publicationAttempt] */
+export function resolvePublicationAttempt(
+  candidateAttempt,
+  publicationAttempt,
+) {
+  const expectedAttempt = publicationAttempt ?? candidateAttempt;
+  assert.match(
+    candidateAttempt,
+    /^[1-9]\d*$/u,
+    "Invalid candidate build attempt.",
+  );
+  assert.match(expectedAttempt, /^[1-9]\d*$/u, "Invalid publication attempt.");
+  assert.ok(
+    Number.isSafeInteger(Number(expectedAttempt)) &&
+      Number(expectedAttempt) >= Number(candidateAttempt),
+    "Publisher predates its candidate",
+  );
+  return expectedAttempt;
+}
+
 /** @param {ReleaseCandidate} candidate @param {import('sigstore').Bundle} bundle @param {string} [publicationAttempt] */
 function assertProvenanceClaims(candidate, bundle, publicationAttempt) {
   assert.ok(
@@ -257,13 +277,9 @@ function assertProvenanceClaims(candidate, bundle, publicationAttempt) {
     "Expected a hosted candidate for provenance verification.",
   );
   const identity = candidate.release;
-  const expectedAttempt = publicationAttempt ?? identity.runAttempt;
-  assert.match(identity.runAttempt, /^[1-9]\d*$/u);
-  assert.match(expectedAttempt, /^[1-9]\d*$/u);
-  assert.ok(
-    Number.isSafeInteger(Number(expectedAttempt)) &&
-      Number(expectedAttempt) >= Number(identity.runAttempt),
-    "Publisher predates its candidate",
+  const expectedAttempt = resolvePublicationAttempt(
+    identity.runAttempt,
+    publicationAttempt,
   );
   const repositoryUrl =
     "https://github.com/MaksymShostak/steam-community-bbcode";

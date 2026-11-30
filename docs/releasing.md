@@ -160,7 +160,9 @@ Release publication remains a separate owner approval; creating a draft does not
 Dispatch the reviewed `main` revision with `publish: true`, its exact package version and the intended distribution tag, such as `next` for a release candidate or `latest` for an approved stable release.
 The private development flag and a dirty candidate prevent publication.
 
-The publisher downloads the same run's artifact by ID, checks its native artifact digest, candidate metadata hash and `SHA256SUMS`, and publishes its exact archive with native npm OIDC/provenance.
+The consumer matrix and publisher download the producing job's artifact ID and check the native transport digest.
+The matrix verifies the tarball against the producer's tarball SHA-256 before installation.
+The publisher checks the candidate metadata hash and `SHA256SUMS`, matches the declared tarball directly to the same SHA-256 and supplies that exact file to npm for OIDC publication and provenance.
 The candidate job also supplies its producing attempt.
 A publisher first reached on a later attempt checks every earlier attempt for a skipped publication and confirms that npm still returns 404 for the exact version.
 An attempted or unresolved write requires read-only verification or owner reconciliation.
@@ -182,13 +184,17 @@ The native Sigstore verifier additionally requires the GitHub Actions issuer and
 Expected provenance must match the archive subject, repository, source revision, workflow, ref and run attempt before verification reports success.
 Other distribution tags may coexist.
 
-To repeat this read-only verification from a qualified source checkout:
+Repeat this read-only verification from a qualified source checkout using a new or empty output directory:
 
 ```sh
-npm run verify:registry -- --candidate artifacts/my-candidate --tag next --output artifacts/registry-verification
+npm run verify:registry -- --candidate artifacts/my-candidate --tag next --output artifacts/registry-verification-retry
 ```
 
-Retain the registry-verification log/run reference with the candidate; the reporting step streams registry metadata, signatures, provenance, native consumer records and failures, with a bounded inventory summary.
+Each invocation claims its destination before contacting the registry and retains the invocation ID and tarball digest in `registry-invocation.json`.
+The final `registry-verification.json` appears atomically after all checks pass.
+The hosted reporting step uses the current verifier's handoff to select its claimed directory and stream its complete or partial evidence with a bounded inventory summary.
+If verification stops before transferring npm receipts, the reporter can read the available files from that invocation's staging directory.
+Retain the registry-verification log and run reference with the candidate.
 Registry verification has no separate Actions archive.
 CodeQL's complete unfiltered SARIF file remains retained with unchanged filtering/upload and repository-default retention.
 

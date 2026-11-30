@@ -91,19 +91,23 @@ test("consumer minimums and exact references gate publication of the same candid
     "selection",
     "consumer-archive",
   ]);
-  assert.equal(
-    workflow.getIn(["jobs", "consumers", "with", "artifact"]),
-    "bbcode-consumer-archive",
-  );
+  const preliminaryInputs = workflow.getIn(["jobs", "consumers", "with"], true);
+  assert.ok(isMap(preliminaryInputs));
+  assert.deepEqual(preliminaryInputs.toJSON(), {
+    "artifact-id": "${{ needs.consumer-archive.outputs.artifact_id }}",
+    "tarball-sha256": "${{ needs.consumer-archive.outputs.tarball_sha256 }}",
+  });
   assert.equal(release.getIn(["jobs", "consumers", "needs"]), "candidate");
   assert.equal(
     release.getIn(["jobs", "consumers", "uses"]),
     "./.github/workflows/node-consumers.yml",
   );
-  assert.equal(
-    release.getIn(["jobs", "consumers", "with", "artifact"]),
-    "steam-community-bbcode-candidate",
-  );
+  const releaseInputs = release.getIn(["jobs", "consumers", "with"], true);
+  assert.ok(isMap(releaseInputs));
+  assert.deepEqual(releaseInputs.toJSON(), {
+    "artifact-id": "${{ needs.candidate.outputs.artifact_id }}",
+    "tarball-sha256": "${{ needs.candidate.outputs.tarball_sha256 }}",
+  });
   const gates = release.getIn(["jobs", "publish", "needs"], true);
   assert.ok(isSeq(gates));
   assert.deepEqual(gates.toJSON(), ["candidate", "consumers"]);
@@ -115,7 +119,26 @@ test("consumer minimums and exact references gate publication of the same candid
       String(step.get("uses")).startsWith("actions/download-artifact@"),
   );
   assert.ok(isMap(download));
-  assert.equal(download.getIn(["with", "name"]), "${{ inputs.artifact }}");
+  for (const input of ["artifact-id", "tarball-sha256"]) {
+    assert.equal(
+      consumers.getIn(["on", "workflow_call", "inputs", input, "required"]),
+      true,
+    );
+  }
+  const validateIndex = steps.items.findIndex(
+    (step) =>
+      isMap(step) &&
+      step.get("name") === "Check the producing archive identity",
+  );
+  assert.ok(
+    validateIndex >= 0 && validateIndex < steps.items.indexOf(download),
+  );
+  assert.equal(download.getIn(["with", "name"]), undefined);
+  assert.equal(
+    download.getIn(["with", "artifact-ids"]),
+    "${{ inputs.artifact-id }}",
+  );
+  assert.equal(download.getIn(["with", "merge-multiple"]), true);
   assert.equal(download.getIn(["with", "digest-mismatch"]), "error");
   const check = steps.items.find(
     (step) =>

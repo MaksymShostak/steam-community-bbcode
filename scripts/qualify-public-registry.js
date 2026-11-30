@@ -5,8 +5,21 @@
 // fetches and an exact installed-integrity check; no sole-next/latest policy.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import {
+  appendFileSync,
+  constants,
+  copyFileSync,
+  linkSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import {
@@ -14,10 +27,18 @@ import {
   assertPublicRegistryMetadata,
   readCandidate,
   registry,
+  resolvePublicationAttempt,
   sha256Buffer,
   verifyExpectedProvenance,
   verifyIntegrity,
 } from "./release-artifacts.js";
+import {
+  assertRegistryVerificationClaim,
+  claimRegistryVerificationDirectory,
+  registryConsumerEvidenceDirectory,
+  registryConsumerReceiptFilenames,
+  registryVerificationReportFilename,
+} from "./registry-verification-evidence.js";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const npmCli = process.env["npm_execpath"];
@@ -41,10 +62,33 @@ assert.equal(
   "A private development candidate cannot have public registry qualification.",
 );
 const { name, version } = candidate.package;
+assert.ok(
+  candidate.release,
+  "Expected a hosted candidate for provenance verification.",
+);
+const publicationAttempt = resolvePublicationAttempt(
+  candidate.release.runAttempt,
+  values["publication-attempt"],
+);
 const output = values.output
   ? resolve(values.output)
   : join(resolve(values.candidate), "registry-verification");
-mkdirSync(output, { recursive: true });
+const invocation = claimRegistryVerificationDirectory(
+  output,
+  candidate.tarball.sha256,
+);
+const assertCurrentInvocation = () =>
+  assertRegistryVerificationClaim(
+    output,
+    invocation.invocationId,
+    invocation.tarballSha256,
+  );
+const runnerOutput = process.env["GITHUB_OUTPUT"];
+if (runnerOutput)
+  appendFileSync(
+    runnerOutput,
+    `invocation-id=${invocation.invocationId}\ntarball-sha256=${invocation.tarballSha256}\n`,
+  );
 
 /** @param {string} url */
 async function request(url) {
@@ -90,10 +134,20 @@ const facts = assertPublicRegistryFacts({
   distTags,
 });
 assert.equal(distribution.integrity, candidate.tarball.integrity);
+assertCurrentInvocation();
 writeFileSync(
   join(output, "registry-metadata.json"),
   JSON.stringify({ metadata, distTags }, null, 2) + "\n",
+  { flag: "wx" },
 );
+// Isolate child writes in a directory unique to this invocation. A reporter
+// can recover its partial receipts even if the verifier stops before transfer.
+const consumerEvidence = registryConsumerEvidenceDirectory(
+  output,
+  invocation.invocationId,
+);
+assertCurrentInvocation();
+mkdirSync(consumerEvidence);
 const result = spawnSync(
   process.execPath,
   [
@@ -106,7 +160,8 @@ const result = spawnSync(
     "--integrity",
     facts.integrity,
     "--output",
-    output,
+    consumerEvidence,
+    "--require-existing-output",
     "--audit",
   ],
   {
@@ -116,6 +171,29 @@ const result = spawnSync(
     maxBuffer: 32 * 1024 * 1024,
   },
 );
+assertCurrentInvocation();
+assert.equal(
+  relative(consumerEvidence, realpathSync(consumerEvidence)),
+  "",
+  "Redirected registry consumer evidence directory.",
+);
+const available = readdirSync(consumerEvidence);
+for (const name of registryConsumerReceiptFilenames) {
+  if (!available.includes(name)) continue;
+  const reportPath = join(consumerEvidence, name);
+  assert.ok(
+    lstatSync(reportPath).isFile(),
+    `Invalid npm consumer evidence: ${name}`,
+  );
+  assertCurrentInvocation();
+  copyFileSync(reportPath, join(output, name), constants.COPYFILE_EXCL);
+}
+assertCurrentInvocation();
+const actual = realpathSync(consumerEvidence);
+assert.equal(relative(consumerEvidence, actual), "");
+assert.equal(relative(output, dirname(actual)), "");
+rmSync(actual, { recursive: true });
+
 assert.equal(
   result.status,
   0,
@@ -126,21 +204,30 @@ console.log(result.stdout);
 await verifyExpectedProvenance(
   candidate,
   JSON.parse(readFileSync(join(output, "signature-audit.json"), "utf8")),
-  values["publication-attempt"],
+  publicationAttempt,
 );
 const report = {
   result: "PASS",
+  invocationId: invocation.invocationId,
   verifiedAt: new Date().toISOString(),
   registry,
   ...facts,
   installedConsumer: "PASS",
   signatureAudit: "PASS",
   expectedProvenance: "PASS",
-  publicationAttempt:
-    values["publication-attempt"] ?? candidate.release?.runAttempt,
+  publicationAttempt,
 };
-writeFileSync(
-  join(output, "registry-verification.json"),
-  JSON.stringify(report, null, 2) + "\n",
+assertCurrentInvocation();
+const pendingReport = join(
+  output,
+  `.registry-verification-${invocation.invocationId}.tmp`,
 );
+writeFileSync(pendingReport, JSON.stringify(report, null, 2) + "\n", {
+  flag: "wx",
+});
+assertCurrentInvocation();
+// A completed report becomes visible as one file creation, which fails if
+// a verdict already exists at its destination.
+linkSync(pendingReport, join(output, registryVerificationReportFilename));
+unlinkSync(pendingReport);
 console.log(JSON.stringify(report, null, 2));

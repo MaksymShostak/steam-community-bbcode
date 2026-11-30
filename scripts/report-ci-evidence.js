@@ -7,9 +7,29 @@ import {
   readdirSync,
   realpathSync,
 } from "node:fs";
-import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import {
+  basename,
+  dirname,
+  isAbsolute,
+  join,
+  relative,
+  resolve,
+  sep,
+} from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
+import {
+  githubRenderEvidenceFiles,
+  selectGithubRenderingScenarios,
+} from "./github-rendering-scenarios.js";
+import {
+  assertRegistryVerificationClaim,
+  assertRegistryVerificationIdentity,
+  registryConsumerEvidenceDirectory,
+  registryConsumerReceiptFilenames,
+  registryVerificationClaimFilename,
+  registryVerificationReportFilename,
+} from "./registry-verification-evidence.js";
 
 /** @param {string} value */
 const escapeHtml = (value) =>
@@ -30,8 +50,23 @@ class EvidenceCollectionError extends Error {
   }
 }
 
+/** @param {string} base @param {string | undefined} directory */
+function rendererInvocationPath(base, directory) {
+  if (!directory)
+    throw new Error("Missing exact renderer invocation directory.");
+  const path = relative(base, resolve(base, directory));
+  const leaf = basename(path);
+  if (
+    dirname(path) !== join("artifacts", "github-rendering") ||
+    !leaf.startsWith("run-") ||
+    leaf.length === "run-".length
+  )
+    throw new Error("Renderer directory outside its output contract.");
+  return path;
+}
+
 /** Read only the selected invocation's diagnostic roots; never follow links or dump binaries/scratch trees.
- * @param {{root?: string, mode: string, profile?: string | undefined, rendererDirectory?: string | undefined, registryDirectory?: string | undefined}} options
+ * @param {{root?: string, mode: string, profile?: string | undefined, rendererDirectory?: string | undefined, rendererScenario?: string | undefined, registryDirectory?: string | undefined, registryInvocationId?: string | undefined, registryTarballSha256?: string | undefined}} options
  * @returns {{path: string, bytes: Buffer}[]}
  */
 export function collectEvidence({
@@ -39,12 +74,17 @@ export function collectEvidence({
   mode,
   profile,
   rendererDirectory,
+  rendererScenario,
   registryDirectory,
+  registryInvocationId,
+  registryTarballSha256,
 }) {
   const diagnostics = /\.(?:json|log|txt|stderr|md|html|lcov)$/u;
   const base = realpathSync(root);
   /** @type {string[]} */
   let roots;
+  /** @type {string | undefined} */
+  let registryConsumerStage;
   switch (mode) {
     case "converter":
       roots = [
@@ -77,14 +117,11 @@ export function collectEvidence({
       roots = [`artifacts/mutation-${profile}`];
       break;
     case "renderer": {
-      if (!rendererDirectory)
-        throw new Error("Missing exact renderer invocation directory.");
-      const path = relative(base, resolve(rendererDirectory));
-      if (
-        !path.startsWith(`artifacts${sep}github-rendering${sep}run-`) ||
-        path.includes(`..${sep}`)
-      )
-        throw new Error("Renderer directory outside its output contract.");
+      selectGithubRenderingScenarios(rendererScenario);
+      const path = rendererInvocationPath(base, rendererDirectory);
+      const invocation = join(base, path);
+      if (relative(invocation, realpathSync(invocation)) !== "")
+        throw new Error("Redirected renderer invocation directory.");
       roots = [path];
       break;
     }
@@ -98,7 +135,16 @@ export function collectEvidence({
     case "registry":
       if (registryDirectory !== "registry-verification")
         throw new Error("Unexpected registry output.");
+      assertRegistryVerificationClaim(
+        join(base, registryDirectory),
+        registryInvocationId,
+        registryTarballSha256,
+      );
       roots = [registryDirectory];
+      registryConsumerStage = registryConsumerEvidenceDirectory(
+        registryDirectory,
+        registryInvocationId,
+      );
       break;
     default:
       throw new Error("Unknown evidence mode.");
@@ -138,6 +184,9 @@ export function collectEvidence({
       isAbsolute(within) || within === ".." || within.startsWith(`..${sep}`);
     if (outside) throw new Error(`Diagnostic outside checkout: ${path}`);
     if (stat.isDirectory()) {
+      // A nested output directory may belong to a separate verifier. Current
+      // staged receipts are admitted separately by their exact claim.
+      if (mode === "registry" && path !== registryDirectory) return;
       for (const name of readdirSync(full).sort()) {
         // Installed trees, caches, generated API sites and declaration scratch are reproducible; they are not reports.
         if (
@@ -160,13 +209,44 @@ export function collectEvidence({
         throw new Error(`Non-regular diagnostic input: ${path}`);
       if (!diagnostics.test(full)) return;
       if (mode !== "renderer" && full.endsWith(".html")) return;
-      files.push({
-        path: within,
-        bytes: readFileSync(full),
-      });
+      const bytes = readFileSync(full);
+      if (
+        mode === "registry" &&
+        within ===
+          join("registry-verification", registryVerificationReportFilename)
+      ) {
+        /** @type {unknown} */
+        const report = JSON.parse(bytes.toString("utf8"));
+        assertRegistryVerificationIdentity(
+          report,
+          registryInvocationId,
+          registryTarballSha256,
+        );
+      }
+      files.push({ path: within, bytes });
     }
   }
   for (const path of roots) collect(path, true);
+  if (registryConsumerStage && registryDirectory) {
+    const stage = join(base, registryConsumerStage);
+    try {
+      const status = lstatSync(stage, { throwIfNoEntry: false });
+      if (status) {
+        if (
+          !status.isDirectory() ||
+          relative(stage, realpathSync(stage)) !== ""
+        )
+          throw new Error("Redirected registry consumer evidence directory.");
+        const retained = new Set(files.map(({ path }) => path));
+        for (const name of registryConsumerReceiptFilenames) {
+          if (!retained.has(join(registryDirectory, name)))
+            collect(join(registryConsumerStage, name), true);
+        }
+      }
+    } catch (error) {
+      errors.push(String(error));
+    }
+  }
   if (errors.length) throw new EvidenceCollectionError(errors, files);
   if (!files.length)
     throw new Error(
@@ -175,14 +255,103 @@ export function collectEvidence({
   return files;
 }
 
+/**
+ * Each selected native response belongs to one exact scenario and role.
+ * Check the original file bytes without loading or running the converter.
+ * @param {ReturnType<typeof collectEvidence>} files
+ * @param {string} root
+ * @param {string | undefined} rendererDirectory
+ * @param {string | undefined} rendererScenario
+ */
+function rendererEvidenceIssues(
+  files,
+  root,
+  rendererDirectory,
+  rendererScenario,
+) {
+  /** @type {string} */
+  let invocation;
+  /** @type {ReturnType<typeof selectGithubRenderingScenarios>} */
+  let scenarios;
+  try {
+    invocation = rendererInvocationPath(
+      realpathSync(root),
+      rendererDirectory,
+    ).replaceAll(sep, "/");
+    scenarios = selectGithubRenderingScenarios(rendererScenario);
+  } catch (error) {
+    return [String(error)];
+  }
+  const byPath = new Map(
+    files.map(({ path, bytes }) => [path.replaceAll(sep, "/"), bytes]),
+  );
+  /** @type {string[]} */
+  const issues = [];
+  for (const scenario of scenarios) {
+    /** @type {import('./github-rendering-scenarios.js').GithubRenderRole[]} */
+    const roles = ["primary"];
+    if (scenario.expectedMarkdown !== undefined) roles.push("reference");
+    for (const role of roles) {
+      const names = githubRenderEvidenceFiles(role);
+      const path = `${invocation}/${scenario.name}/`;
+      const request = byPath.get(path + names.request);
+      const response = byPath.get(path + names.response);
+      const provenance = byPath.get(path + names.provenance);
+      if (!request) issues.push(path + names.request);
+      if (!response) issues.push(path + names.response);
+      if (!provenance) {
+        issues.push(path + names.provenance);
+        continue;
+      }
+      /** @type {unknown} */
+      let record;
+      try {
+        record = JSON.parse(provenance.toString("utf8"));
+      } catch {
+        issues.push(path + names.provenance + " (invalid JSON)");
+        continue;
+      }
+      if (
+        !record ||
+        typeof record !== "object" ||
+        !("scenario" in record) ||
+        record.scenario !== scenario.name ||
+        !("role" in record) ||
+        record.role !== role
+      ) {
+        issues.push(path + names.provenance + " (scenario or role mismatch)");
+        continue;
+      }
+      if (
+        request &&
+        (!("requestSha256" in record) ||
+          record.requestSha256 !==
+            createHash("sha256").update(request).digest("hex"))
+      )
+        issues.push(path + names.request + " (SHA-256 mismatch)");
+      if (
+        response &&
+        (!("responseSha256" in record) ||
+          record.responseSha256 !==
+            createHash("sha256").update(response).digest("hex"))
+      )
+        issues.push(path + names.response + " (SHA-256 mismatch)");
+    }
+  }
+  return issues;
+}
+
 /** Stream full diagnostic text with runner commands suspended; the summary contains only escaped inventory and identities.
  * @param {ReturnType<typeof collectEvidence>} files
- * @param {{mode: string, env?: NodeJS.ProcessEnv, write?: (text: string) => void, summary?: (text: string) => void}} options
+ * @param {{mode: string, root?: string, rendererDirectory?: string | undefined, rendererScenario?: string | undefined, env?: NodeJS.ProcessEnv, write?: (text: string) => void, summary?: (text: string) => void}} options
  */
 export function reportEvidence(
   files,
   {
     mode,
+    root = process.cwd(),
+    rendererDirectory,
+    rendererScenario,
     env = process.env,
     write = (text) => process.stdout.write(text),
     summary = (text) => {
@@ -231,7 +400,7 @@ export function reportEvidence(
   /** @type {string[]} */
   const missing = [];
   {
-    const paths = files.map((file) => file.path.replaceAll("\\", "/"));
+    const paths = files.map((file) => file.path.replaceAll(sep, "/"));
     /** @type {string[]} */
     let required = [];
     switch (mode) {
@@ -284,19 +453,23 @@ export function reportEvidence(
         break;
       case "registry":
         required = [
+          `registry-verification/${registryVerificationClaimFilename}`,
           "registry-verification/registry-metadata.json",
-          "registry-verification/registry-verification.json",
+          `registry-verification/${registryVerificationReportFilename}`,
           "registry-verification/signature-audit.json",
           "registry-verification/consumer-report.json",
           "registry-verification/consumer-package-lock.json",
         ];
         break;
       case "renderer":
-        if (
-          !paths.some((path) => path.endsWith("/request.md")) ||
-          !paths.some((path) => path.endsWith("/response.html"))
-        )
-          missing.push("renderer request/response");
+        missing.push(
+          ...rendererEvidenceIssues(
+            files,
+            root,
+            rendererDirectory,
+            rendererScenario,
+          ),
+        );
         break;
     }
     for (const path of required) if (!paths.includes(path)) missing.push(path);
@@ -328,18 +501,27 @@ if (
       mode: { type: "string" },
       profile: { type: "string" },
       "renderer-directory": { type: "string" },
+      scenario: { type: "string" },
       "registry-directory": { type: "string" },
+      "registry-invocation-id": { type: "string" },
+      "registry-tarball-sha256": { type: "string" },
     },
   });
+  const reporting = {
+    mode: values.mode ?? "",
+    rendererDirectory: values["renderer-directory"],
+    rendererScenario: values.scenario,
+  };
   try {
     reportEvidence(
       collectEvidence({
-        mode: values.mode ?? "",
+        ...reporting,
         profile: values.profile,
-        rendererDirectory: values["renderer-directory"],
         registryDirectory: values["registry-directory"],
+        registryInvocationId: values["registry-invocation-id"],
+        registryTarballSha256: values["registry-tarball-sha256"],
       }),
-      { mode: values.mode ?? "" },
+      reporting,
     );
   } catch (error) {
     reportEvidence(
@@ -348,6 +530,7 @@ if (
         { path: "reporting-failure.txt", bytes: Buffer.from(String(error)) },
       ],
       {
+        ...reporting,
         mode: values.mode ?? "unavailable",
         env: { ...process.env, EVIDENCE_OUTCOME: "failure" },
       },

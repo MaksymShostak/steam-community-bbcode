@@ -45,8 +45,9 @@ The consumer workflow runs the installed package's authored JavaScript and CLI c
 It checks packed declarations against the matching isolated Node declaration environment using the publisher's compiler and development runtime.
 Thus declaration compatibility does not assert that the compiler itself runs on every consumer runtime.
 
-All consumer lanes download the same archive instead of rebuilding it.
-Release publication additionally depends on these lanes passing against the actual retained release candidate.
+All consumer lanes download the producer's same-run artifact ID and verify the transport digest.
+Each lane matches the tarball's SHA-256 against the digest supplied by the producing job before installing that file.
+Release publication depends on these lanes passing against the exact retained release candidate.
 The aggregate rejects failed, cancelled, skipped or absent consumer results.
 Workflow configuration alone is not hosted qualification evidence; inspect the corresponding successful run before accepting a release.
 
