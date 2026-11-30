@@ -92,6 +92,7 @@ CLI mutation coverage analysis is disabled by that runner's contract, not inferr
 
 Stryker runs disposable sandboxes under `artifacts/`, never in place.
 Native Node ancestor resolution supplies the package's installed dependencies without extra node_modules links.
+The library mutation sandbox includes tooling files so the documentation link test can resolve its local targets.
 Runtime mutation sandboxes omit compiler configurations: Stryker 10's config rewriter depends on an API removed in TypeScript 7, and the JavaScript runner does not consume those files.
 
 Primary checking and declaration generation still use the real TypeScript 7 configurations outside the sandbox.
