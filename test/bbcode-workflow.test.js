@@ -8,6 +8,10 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseDocument, isMap, isSeq, isScalar } from "yaml";
 import {
+  projectActionVersions,
+  synchronizeActionVersions,
+} from "../scripts/project-action-versions.js";
+import {
   projectUbuntuRunners,
   synchronizeUbuntuRunners,
   ubuntuRunner,
@@ -36,6 +40,30 @@ const release = parseDocument(
 );
 assert.deepEqual(consumers.errors, []);
 assert.deepEqual(release.errors, []);
+
+const nodeSetupAction = "$/.github/actions/setup-node";
+
+test("the action catalog covers workflows and composite actions", () => {
+  synchronizeActionVersions();
+  const path = "../.github/workflows/codeql.yml";
+  const codeql = readFileSync(new URL(path, import.meta.url), "utf8");
+  const stale = codeql
+    .replace(/(uses: github\/codeql-action\/[^@\s]+)@\S+ # v[\d.]+/gu, "$1@v4")
+    .replace(
+      /(uses: advanced-security\/filter-sarif)@\S+ # v[\d.]+/u,
+      "$1@v1 # v1",
+    );
+  assert.notEqual(stale, codeql);
+  assert.equal(projectActionVersions(path, stale), codeql);
+  assert.throws(
+    () =>
+      projectActionVersions(
+        path,
+        codeql.replace("advanced-security/filter-sarif", "example/unknown"),
+      ),
+    /register example\/unknown/u,
+  );
+});
 
 const referenceLanes = [
   { file: ".github/node-versions/22", major: "22" },
@@ -391,6 +419,29 @@ test("qualification preserves the supported runtime matrix and unprivileged acti
     source,
     /id-token:|secrets\.|pull_request_target|continue-on-error:/u,
   );
+  const nodeSetup = parseDocument(
+    readFileSync(
+      new URL("../.github/actions/setup-node/action.yml", import.meta.url),
+      "utf8",
+    ),
+  );
+  assert.deepEqual(nodeSetup.errors, []);
+  assert.equal(nodeSetup.getIn(["runs", "using"]), "composite");
+  const nodeSteps = nodeSetup.getIn(["runs", "steps"], true);
+  assert.ok(isSeq(nodeSteps));
+  assert.equal(nodeSteps.items.length, 1);
+  assert.match(
+    String(nodeSetup.getIn(["runs", "steps", 0, "uses"])),
+    /^actions\/setup-node@[a-f0-9]{40}$/u,
+  );
+  const nodeInputs = nodeSetup.getIn(["runs", "steps", 0, "with"], true);
+  assert.ok(isMap(nodeInputs));
+  assert.deepEqual(nodeInputs.toJSON(), {
+    "node-version": "${{ inputs.node-version }}",
+    "node-version-file": "${{ inputs.node-version-file }}",
+    "registry-url": "${{ inputs.registry-url }}",
+    "package-manager-cache": false,
+  });
   const jobs = workflow.get("jobs", true);
   assert.ok(isMap(jobs));
   for (const pair of jobs.items) {
@@ -407,7 +458,10 @@ test("qualification preserves the supported runtime matrix and unprivileged acti
       const action = step.get("uses");
       if (action === undefined) continue;
       assert.ok(typeof action === "string");
-      if (action !== "./.github/actions/setup-npm")
+      if (
+        action !== "./.github/actions/setup-npm" &&
+        action !== nodeSetupAction
+      )
         assert.match(action, /@[a-f0-9]{40}$/u);
       if (action.startsWith("actions/checkout@"))
         assert.equal(step.getIn(["with", "persist-credentials"]), false);
@@ -507,16 +561,14 @@ test("dedicated full Markdown controls gate qualification and the compatible rel
     ),
   );
   const node = steps.items.find(
-    (step) =>
-      isMap(step) && String(step.get("uses")).startsWith("actions/setup-node@"),
+    (step) => isMap(step) && step.get("uses") === nodeSetupAction,
   );
   assert.ok(isMap(node));
   assert.equal(node.getIn(["with", "node-version-file"]), ".node-version");
   const releaseSteps = release.getIn(["jobs", "candidate", "steps"], true);
   assert.ok(isSeq(releaseSteps));
   const releaseNode = releaseSteps.items.find(
-    (step) =>
-      isMap(step) && String(step.get("uses")).startsWith("actions/setup-node@"),
+    (step) => isMap(step) && step.get("uses") === nodeSetupAction,
   );
   assert.ok(isMap(releaseNode));
   assert.equal(
@@ -660,10 +712,6 @@ test("actual Python consumers provision from the sole repository target", () => 
         String(step.get("uses")).startsWith("actions/setup-python@"),
     );
     assert.ok(isMap(provision));
-    assert.equal(
-      provision.get("uses"),
-      "actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
-    );
     const inputs = provision.getIn(["with"], true);
     assert.ok(isMap(inputs));
     assert.deepEqual(inputs.toJSON(), {

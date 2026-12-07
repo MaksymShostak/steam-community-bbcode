@@ -41,10 +41,9 @@ jobs:
           fetch-depth: 0
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: $/.github/actions/setup-node
         with:
           node-version-file: .node-version
-          package-manager-cache: false
       - uses: ./.github/actions/setup-npm
       - name: Record conservative selection
         id: selection
@@ -74,11 +73,10 @@ jobs:
           fetch-depth: 0
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: $/.github/actions/setup-node
         with:
           node-version: ${{ matrix.node.version }}
           node-version-file: ${{ matrix.node.file }}
-          package-manager-cache: false
       - uses: ./.github/actions/setup-npm
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -127,10 +125,9 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: $/.github/actions/setup-node
         with:
           node-version-file: .node-version
-          package-manager-cache: false
       - name: Select the pinned npm CLI
         uses: ./.github/actions/setup-npm
       - name: Install the locked root graph
@@ -158,10 +155,9 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: $/.github/actions/setup-node
         with:
           node-version-file: .node-version
-          package-manager-cache: false
       - uses: ./.github/actions/setup-npm
       - run: npm ci --ignore-scripts
       - run: npm run test:package
@@ -217,10 +213,9 @@ jobs:
           fetch-depth: 0
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: $/.github/actions/setup-node
         with:
           node-version-file: .node-version
-          package-manager-cache: false
       - uses: ./.github/actions/setup-npm
       - name: Install locked converter development dependencies
         run: npm ci --ignore-scripts
@@ -300,10 +295,9 @@ jobs:
           fetch-depth: 0
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: $/.github/actions/setup-node
         with:
           node-version-file: .node-version
-          package-manager-cache: false
       - name: Review introduced dependencies
         if: github.event_name == 'pull_request'
         uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1

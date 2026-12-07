@@ -1,0 +1,18 @@
+name: Set up Node.js
+description: Select the requested Node.js runtime with automatic package manager caching disabled
+inputs:
+  node-version:
+    description: Node.js version or range
+  node-version-file:
+    description: Workspace-relative file containing the Node.js version
+  registry-url:
+    description: npm registry URL for publishing
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: ${{ inputs.node-version }}
+        node-version-file: ${{ inputs.node-version-file }}
+        registry-url: ${{ inputs.registry-url }}
+        package-manager-cache: false
