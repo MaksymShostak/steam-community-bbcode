@@ -46,7 +46,7 @@ No finding class is waived by this document.
 The default 1-MiB input limit is configurable and does not establish a CPU deadline or bound every allocation in native parsers.
 Reverse node and depth checks run after GFM parsing.
 Forward conversion also invokes a native GFM consumer.
-See the [security model and resource limits](https://github.com/MaksymShostak/steam-community-bbcode/blob/a1d59a1b0c5c8ba71bb03a2343a31263a24ac79b/docs/security-model.md).
+See the [security model and resource limits](https://github.com/MaksymShostak/steam-community-bbcode/blob/fd861b7d8601703f6e6bbdb854e2681ae1b662cc/docs/security-model.md).
 Applications exposed to hostile concurrent requests need their own workload and process controls.
 
 Tests, coverage scores and a local package check do not establish independent security approval, current Steam/GitHub rendering, CI success or release readiness.

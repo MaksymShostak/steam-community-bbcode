@@ -2,7 +2,16 @@
   "name": "steam-community-bbcode",
   "version": "1.0.0",
   "private": false,
-  "description": "Convert Steam Community BBCode to and from GitHub Flavored Markdown",
+  "description": "Convert Steam Community BBCode to GitHub Flavored Markdown or mdast, with partial Markdown-to-BBCode conversion",
+  "keywords": [
+    "steam",
+    "steam-community",
+    "steam-workshop",
+    "bbcode",
+    "markdown",
+    "gfm",
+    "mdast"
+  ],
   "license": "AGPL-3.0-only",
   "type": "module",
   "engines": {
@@ -147,5 +156,9 @@
   "bugs": {
     "url": "https://github.com/MaksymShostak/steam-community-bbcode/issues"
   },
-  "homepage": "https://github.com/MaksymShostak/steam-community-bbcode#readme"
+  "homepage": "https://github.com/MaksymShostak/steam-community-bbcode#readme",
+  "author": {
+    "name": "Maksym Shostak",
+    "url": "https://github.com/MaksymShostak"
+  }
 }

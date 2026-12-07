@@ -56,13 +56,13 @@ The `coverage` command reads the shipped conformance report; it does not measure
 
 ## Documentation
 
-- [API reference](https://github.com/MaksymShostak/steam-community-bbcode/blob/a1d59a1b0c5c8ba71bb03a2343a31263a24ac79b/docs/api.md)
-- [CLI options and fidelity policy](https://github.com/MaksymShostak/steam-community-bbcode/blob/a1d59a1b0c5c8ba71bb03a2343a31263a24ac79b/docs/cli.md)
-- [Supported constructs and conversion limitations](https://github.com/MaksymShostak/steam-community-bbcode/blob/a1d59a1b0c5c8ba71bb03a2343a31263a24ac79b/docs/steam-support-matrix.md)
-- [Diagnostics](https://github.com/MaksymShostak/steam-community-bbcode/blob/a1d59a1b0c5c8ba71bb03a2343a31263a24ac79b/docs/diagnostics.md)
-- [Node.js support](https://github.com/MaksymShostak/steam-community-bbcode/blob/a1d59a1b0c5c8ba71bb03a2343a31263a24ac79b/docs/node-support.md#support-policy)
-- [Security model and resource limits](https://github.com/MaksymShostak/steam-community-bbcode/blob/a1d59a1b0c5c8ba71bb03a2343a31263a24ac79b/docs/security-model.md)
-- [Set up a source checkout](https://github.com/MaksymShostak/steam-community-bbcode/blob/a1d59a1b0c5c8ba71bb03a2343a31263a24ac79b/docs/getting-started.md#set-up-a-source-checkout)
+- [API reference](https://github.com/MaksymShostak/steam-community-bbcode/blob/fd861b7d8601703f6e6bbdb854e2681ae1b662cc/docs/api.md)
+- [CLI options and fidelity policy](https://github.com/MaksymShostak/steam-community-bbcode/blob/fd861b7d8601703f6e6bbdb854e2681ae1b662cc/docs/cli.md)
+- [Supported constructs and conversion limitations](https://github.com/MaksymShostak/steam-community-bbcode/blob/fd861b7d8601703f6e6bbdb854e2681ae1b662cc/docs/steam-support-matrix.md)
+- [Diagnostics](https://github.com/MaksymShostak/steam-community-bbcode/blob/fd861b7d8601703f6e6bbdb854e2681ae1b662cc/docs/diagnostics.md)
+- [Node.js support](https://github.com/MaksymShostak/steam-community-bbcode/blob/fd861b7d8601703f6e6bbdb854e2681ae1b662cc/docs/node-support.md#support-policy)
+- [Security model and resource limits](https://github.com/MaksymShostak/steam-community-bbcode/blob/fd861b7d8601703f6e6bbdb854e2681ae1b662cc/docs/security-model.md)
+- [Set up a source checkout](https://github.com/MaksymShostak/steam-community-bbcode/blob/fd861b7d8601703f6e6bbdb854e2681ae1b662cc/docs/getting-started.md#set-up-a-source-checkout)
 
 The [source repository](https://github.com/MaksymShostak/steam-community-bbcode) includes the specifications, tests and release tooling.
 
