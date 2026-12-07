@@ -4,17 +4,19 @@
 
 | Use                      | Owning declaration                                                                | Meaning                                                                         |
 | ------------------------ | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Installed consumers      | [`engines.node`](../package.json)                                                 | Supported stable Node families and their consumer minimums.                     |
+| Installed consumers      | [`engines.node`](../package.json)                                                 | Minimum eligible stable Node version.                                           |
 | Source development       | [`devEngines.runtime`](../package.json)                                           | Separate minimums required by the locked development tools.                     |
 | Reference CI and release | [`.node-version`](../.node-version)                                               | One exact Node reference for routine reference jobs, release and qualification. |
 | Compatibility references | [Node 22](../.github/node-versions/22) and [Node 24](../.github/node-versions/24) | Exact older-family endpoints alongside the declared minimums.                   |
 
-Support includes stable minor and patch releases at or above each minimum within that major.
-Other majors and prereleases are outside the declared ranges.
-Recommend the latest patched LTS release for ordinary use; historical minimums are compatibility targets, not recommended installations.
-Changing a family's release phase does not silently change its existing compatibility minimum.
+The package admits stable Node.js 22.11.0 or newer.
+Official support follows the maintained ranges in the consumer qualification matrix.
+Current releases and stable versions outside those ranges receive best-effort support.
+Prereleases are outside the engine range.
+Use the latest patched release on a supported LTS line for production.
 
-Consumer minimums for Node 22 and 24 are their first LTS releases.
+The qualified ranges start at 22.11.0, 24.11.0 and 26.0.0 within their respective majors.
+The minimums for Node 22 and 24 are their first LTS releases.
 Development minimums also satisfy the locked development dependency graph, including Sigstore 5.
 They are deliberately separate: consumers do not need the publisher's development tools.
 These targets require passing qualification before a release can claim the tested compatibility.
@@ -23,15 +25,14 @@ These targets require passing qualification before a release can claim the teste
 `package.json#devEngines.runtime` is enforced by npm before `install`, `ci` and `run`, including `npm run set-up:development` on a fresh clone.
 Use that npm entry point for setup.
 The [`.node-version`](../.node-version) file identifies the exact reference build.
-The converter support ranges are declared separately.
+Source development and installed consumer eligibility are declared separately.
 CI selects the exact npm version declared in [the root manifest](../package.json).
 The shared setup action installs and verifies that selection before project npm commands.
 Local development can use the npm bundled with a supported Node.js version; no separate local npm floor or exact-npm setup restriction is enforced.
 Development requires stable Python at or above the minimum in `.python-version`.
 That file selects the reproducible Python reference for setup and CI; setup also accepts newer stable interpreters and compatible existing environments.
-Markdown Quality is an ordinary root development dependency declared at `>=3.0.4`, with core and matching optional native packages recorded in the root lock.
-ESLint, ESLint Markdown, and their transitive dependencies resolve through the same lockfile.
-Its Node floor of 22.13.0 is already within this repository's declared development ranges; setup has no separate Markdown-only runtime restriction.
+Markdown Quality is a root development dependency that resolves through the repository lockfile.
+Setup uses the source development runtime range for Markdown checks.
 Development dependencies are excluded from the shipped converter dependency graph.
 Use `npm run set-up:development` on a supported development runtime, then `npm run check:product` for converter-only checks or `npm run check` for the complete local aggregate.
 

@@ -629,6 +629,40 @@ test("release qualification reuses all same-revision runtime, mutation and secur
   assert.deepEqual(needs.toJSON(), ["qualification", "security"]);
 });
 
+test("the release workflow defaults to the package's npm tag and rejects a different dispatch tag", () => {
+  const { document } = readWorkflow("steam-community-bbcode-release");
+  const manifest = JSON.parse(
+    readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+  );
+  const lock = JSON.parse(
+    readFileSync(new URL("../package-lock.json", import.meta.url), "utf8"),
+  );
+  assert.equal(lock.version, manifest.version);
+  assert.equal(lock.packages[""].version, manifest.version);
+  assert.equal(lock.packages[""].engines.node, manifest.engines.node);
+  assert.equal(
+    document.getIn(["on", "workflow_dispatch", "inputs", "tag", "default"]),
+    manifest.publishConfig.tag,
+  );
+
+  const result = spawnSync(
+    process.execPath,
+    ["scripts/build-release-candidate.js"],
+    {
+      cwd: new URL("../", import.meta.url),
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        npm_execpath: process.env["npm_execpath"] ?? "unused-npm-cli.js",
+        GITHUB_ACTIONS: "true",
+        RELEASE_TAG: "different",
+      },
+    },
+  );
+  assert.equal(result.status, 1, result.error?.message ?? result.stderr);
+  assert.match(result.stderr, /Release tag must match package\.json/u);
+});
+
 test("release uses root consumers and explicit immutable checkout without privileged project execution", () => {
   const { text, document } = readWorkflow("steam-community-bbcode-release");
   assert.doesNotMatch(text, /tools\/steam-community-bbcode|check:converter/u);

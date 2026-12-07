@@ -1,12 +1,12 @@
 {
   "name": "steam-community-bbcode",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0",
   "private": false,
-  "description": "Steam Community BBCode package under qualification; no released converter API yet",
+  "description": "Convert Steam Community BBCode to and from GitHub Flavored Markdown",
   "license": "AGPL-3.0-only",
   "type": "module",
   "engines": {
-    "node": "^22.11.0 || ^24.11.0 || ^26.0.0"
+    "node": ">=22.11.0"
   },
   "devEngines": {
     "runtime": {
@@ -16,6 +16,11 @@
     }
   },
   "packageManager": "npm@12.2.2",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/",
+    "tag": "latest"
+  },
   "main": "./src/index.js",
   "bin": {
     "steam-community-bbcode": "src/cli.js"

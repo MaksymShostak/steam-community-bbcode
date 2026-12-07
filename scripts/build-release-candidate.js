@@ -25,6 +25,26 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const npmCli = process.env["npm_execpath"];
 assert.ok(npmCli, "Run npm run pack:release.");
 const { values } = parseArgs({ options: { output: { type: "string" } } });
+
+/** @param {string} name */
+function requiredEnvironment(name) {
+  const value = process.env[name];
+  assert.ok(value, `Missing release environment ${name}.`);
+  return value;
+}
+
+let releaseTag;
+if (process.env["GITHUB_ACTIONS"] === "true") {
+  releaseTag = requiredEnvironment("RELEASE_TAG");
+  /** @type {{publishConfig?: {tag?: string}}} */
+  const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+  assert.equal(
+    releaseTag,
+    manifest.publishConfig?.tag,
+    "Release tag must match package.json publishConfig.tag.",
+  );
+}
+
 const candidates = join(root, "artifacts", "release-candidates");
 mkdirSync(candidates, { recursive: true });
 const output = values.output
@@ -72,15 +92,9 @@ const consumer = JSON.parse(
 );
 assert.equal(consumer.result, "PASS");
 assert.equal(consumer.productionAudit, "PASS");
-/** @param {string} name */
-function requiredEnvironment(name) {
-  const value = process.env[name];
-  assert.ok(value, `Missing release environment ${name}.`);
-  return value;
-}
 /** @type {import('./release-artifacts.js').ReleaseIdentity | null} */
 let release = null;
-if (process.env["GITHUB_ACTIONS"] === "true") {
+if (releaseTag !== undefined) {
   assert.equal(
     consumer.package.version,
     requiredEnvironment("RELEASE_VERSION"),
@@ -100,7 +114,7 @@ if (process.env["GITHUB_ACTIONS"] === "true") {
     workflowSha: requiredEnvironment("GITHUB_WORKFLOW_SHA"),
     runId: requiredEnvironment("GITHUB_RUN_ID"),
     runAttempt: requiredEnvironment("GITHUB_RUN_ATTEMPT"),
-    tag: requiredEnvironment("RELEASE_TAG"),
+    tag: releaseTag,
     qualification: {
       runtimeAndMutation: "success",
       security: "success",

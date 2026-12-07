@@ -10,13 +10,20 @@ The diagnostic identifies the formatting that was lost.
 
 ## Install and use
 
-The release candidate targets Node.js 22.11.0+, 24.11.0+ and 26.0.0+ within those majors.
-Registry publication and stable acceptance are separate release steps.
+The package requires Node.js 22.11.0 or newer.
+Release qualification covers the supported Node.js 22, 24 and 26 LTS ranges.
+Other stable versions that meet the minimum receive best-effort support.
+
+Once 1.0.0 is published, install it from npm:
+
+```sh
+npm install steam-community-bbcode@1.0.0
+```
 
 To test a qualified tarball, replace the example path with its location on your computer.
 
 ```sh
-npm install /path/to/steam-community-bbcode-1.0.0-rc.1.tgz
+npm install /path/to/steam-community-bbcode-1.0.0.tgz
 ```
 
 ### Convert a Steam description

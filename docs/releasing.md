@@ -2,7 +2,8 @@
 
 The release implementation reuses owlapi's candidate, checksum and public-registry verification code.
 The exact source revision and retained controls are recorded in [software selection](software-selection.md).
-The package is still a private development package at version 1.0.0; that number does not identify a public release.
+The manifest selects `1.0.0` for the first stable release, with npm distribution tag `latest`.
+The original `1.0.0-rc.1` prerelease used `next` and remains available by exact version.
 
 ## Current delivery scope
 
@@ -99,7 +100,8 @@ Keep the original comparison and qualification evidence with the approved releas
 
 The repository workflow **Steam Community BBCode release** has a manual `publish` input, defaulting to false.
 Its default run qualifies and retains a candidate without publishing.
-Supply the exact expected `version` and intended `tag` for both qualification and publication.
+Supply the manifest's exact `version` and its `publishConfig.tag` for both qualification and publication.
+For the first stable release, use `version: 1.0.0` and `tag: latest`.
 
 The release run calls the same-revision runtime/mutation and CodeQL workflows before creating the candidate.
 PR dependency review remains a reviewed-change gate; CodeQL analysis success does not itself mean zero findings.
@@ -112,7 +114,7 @@ The binding must allow direct `npm publish`; a binding limited to staged publish
 If npm requires an initial package before that binding can be created, the owner must arrange that first publication separately.
 No bootstrap token or credential is stored by this implementation.
 
-### First prerelease and GitHub release
+### Historical first prerelease and GitHub release
 
 The owner selected a local, owner-authenticated 2FA bootstrap for the first available `1.0.0-rc.N` version under `next`, followed by OIDC for subsequent releases.
 Prepare and qualify the exact public candidate before requesting publication approval.
@@ -157,7 +159,7 @@ Use the native GitHub CLI to create the draft and upload assets; this procedure 
 If immutable releases are enabled under a separately approved repository setting, attach and verify every asset while the release is still a draft, as recommended by [GitHub](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository).
 Release publication remains a separate owner approval; creating a draft does not establish acceptance or npm publication.
 
-Dispatch the reviewed `main` revision with `publish: true`, its exact package version and the intended distribution tag, such as `next` for a release candidate or `latest` for an approved stable release.
+For the stable release after the bootstrap, dispatch the reviewed `main` revision with `publish: true`, `version: 1.0.0` and `tag: latest`.
 The private development flag and a dirty candidate prevent publication.
 
 The consumer matrix and publisher download the producing job's artifact ID and check the native transport digest.
@@ -187,7 +189,7 @@ Other distribution tags may coexist.
 Repeat this read-only verification from a qualified source checkout using a new or empty output directory:
 
 ```sh
-npm run verify:registry -- --candidate artifacts/my-candidate --tag next --output artifacts/registry-verification-retry
+npm run verify:registry -- --candidate artifacts/my-candidate --tag latest --output artifacts/registry-verification-retry
 ```
 
 Each invocation claims its destination before contacting the registry and retains the invocation ID and tarball digest in `registry-invocation.json`.

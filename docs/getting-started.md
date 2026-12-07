@@ -1,12 +1,12 @@
 # Getting started
 
-This package is private and under qualification.
-Use a source checkout; there is no published release to install.
+Use a source checkout for development or to qualify a release candidate.
+For installed use, see the [README installation instructions](../README.md#install-and-use).
 Choose a stable Node release admitted by `devEngines.runtime` in [the root manifest](../package.json), with a compatible npm.
 The reference development environment uses the Node version in [`.node-version`](../.node-version).
 CI selects the manifest's exact npm `packageManager`; local setup does not enforce a separate npm floor.
-The converter's broader development and consumer runtime ranges are unchanged.
-The package has separate, lower consumer minimums; see [Node support and qualification](node-support.md).
+The package admits stable Node.js 22.11.0 or newer, with a separate development runtime range.
+See [Node support and qualification](node-support.md) for the maintained ranges and best-effort support policy.
 
 ## Set up a source checkout
 

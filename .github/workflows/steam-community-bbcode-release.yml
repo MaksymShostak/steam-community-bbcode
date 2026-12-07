@@ -11,9 +11,9 @@ on:
         type: boolean
         default: false
       tag:
-        description: npm distribution tag for this release
+        description: npm distribution tag declared by the candidate manifest
         type: string
-        default: next
+        default: latest
         required: true
       version:
         description: Exact package version approved for this candidate
