@@ -52,7 +52,7 @@
   ],
   "scripts": {
     "check:action-versions": "node scripts/project-action-versions.js --check",
-    "sync:action-versions": "node scripts/project-action-versions.js --write",
+    "generate:action-versions": "node scripts/project-action-versions.js --write",
     "qualify:ci-selection": "node scripts/select-ci-qualification.js",
     "generate:ci-evidence": "node scripts/report-ci-evidence.js",
     "generate:release-transfer": "node scripts/stage-release-transfer.js",

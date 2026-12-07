@@ -31,7 +31,7 @@ Keep npm lifecycle events and `pre`/`post` hooks under their exact npm-defined n
 `test/development-command-names.test.js` enforces this repository convention; npm does not define a general custom-script naming standard or an implicit CI role for `cli`.
 
 The [action version catalog](.github/action-versions.json) owns the release tag and commit SHA for each external GitHub Actions repository.
-When adopting a Dependabot action update, update its catalog entry and run `npm run sync:action-versions` to refresh the literal workflow and composite action references.
+When adopting a Dependabot action update, update its catalog entry and run `npm run generate:action-versions` to refresh the literal workflow and composite action references.
 `npm run check:action-versions` checks for drift without writing, and the workflow tests enforce the same check.
 
 Edit source JSDoc to change the API reference and run `npm run generate:api-docs`.

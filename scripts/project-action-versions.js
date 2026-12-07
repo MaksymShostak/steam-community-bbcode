@@ -132,7 +132,7 @@ export function synchronizeActionVersions({ write = false } = {}) {
   assert.deepEqual(unused, [], catalogPath + ": unused action repositories");
   if (!write && changes.length) {
     throw new Error(
-      "Run npm run sync:action-versions to update " +
+      "Run npm run generate:action-versions to update " +
         changes.map(({ file }) => file).join(", "),
     );
   }
