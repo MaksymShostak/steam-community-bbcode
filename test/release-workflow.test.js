@@ -61,6 +61,9 @@ function workflowStep(workflow, job, name) {
 const archiveName = "steam-community-bbcode-1.0.0-rc.1.tgz";
 const archiveSha256 =
   "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+// Bash's working-directory spelling can differ from the native path resolver.
+const alternateWorkingDirectory =
+  'pwd() { printf "%s/.\\n" "$(builtin pwd -P)"; }\n';
 
 test("the preliminary upload selects the archive from its native pack and consumer receipts", (context) => {
   const workflow = readWorkflow("steam-community-bbcode").document;
@@ -108,7 +111,9 @@ test("the preliminary upload selects the archive from its native pack and consum
         "-eo",
         "pipefail",
         "-c",
-        'hash -p "$REPOSITORY_JQ_EXECUTABLE" jq\n' + command,
+        alternateWorkingDirectory +
+          'hash -p "$REPOSITORY_JQ_EXECUTABLE" jq\n' +
+          command,
       ],
       {
         cwd: directory,
@@ -124,7 +129,7 @@ test("the preliminary upload selects the archive from its native pack and consum
   assert.equal(changed.status, 1, changed.stderr);
   assert.equal(existsSync(output), false);
   const correct = run("abc");
-  assert.equal(correct.status, 0, correct.stderr);
+  assert.equal(correct.status, 0, correct.stdout + correct.stderr);
   assert.equal(
     readFileSync(output, "utf8").replaceAll("\r\n", "\n"),
     "path=artifacts/" +
@@ -157,7 +162,14 @@ test("the reusable consumer only installs the producer's exact tarball", (contex
     const recorder = 'npm() { printf \'%s\\n\' "install-boundary" "$@"; }\n';
     const result = spawnSync(
       workflowBash(),
-      ["--noprofile", "--norc", "-eo", "pipefail", "-c", recorder + command],
+      [
+        "--noprofile",
+        "--norc",
+        "-eo",
+        "pipefail",
+        "-c",
+        alternateWorkingDirectory + recorder + command,
+      ],
       {
         cwd: directory,
         encoding: "utf8",
@@ -174,7 +186,7 @@ test("the reusable consumer only installs the producer's exact tarball", (contex
     return result;
   }
   const ordinary = probe(archiveSha256);
-  assert.equal(ordinary.status, 0, ordinary.stderr);
+  assert.equal(ordinary.status, 0, ordinary.stdout + ordinary.stderr);
   assert.deepEqual(ordinary.stdout.split(/\r?\n/u).slice(-13, -1), [
     "install-boundary",
     "run",
@@ -710,6 +722,18 @@ test("release uses root consumers and explicit immutable checkout without privil
   assert.doesNotMatch(
     publish.toString(),
     /actions\/checkout|npm ci|npm run|node scripts|working-directory: tools/u,
+  );
+  const publishSteps = publish.get("steps", true);
+  assert.ok(isSeq(publishSteps));
+  const npmSetup = publishSteps.items.find(
+    (step) =>
+      isMap(step) && step.get("name") === "Select the qualified npm CLI",
+  );
+  assert.ok(isMap(npmSetup));
+  assert.equal(npmSetup.get("uses"), "$/.github/actions/setup-npm");
+  assert.equal(
+    npmSetup.getIn(["with", "package-manager"]),
+    "npm@${{ needs.candidate.outputs.npm }}",
   );
   for (const job of ["publish", "verify_registry"]) {
     const steps = document.getIn(["jobs", job, "steps"], true);

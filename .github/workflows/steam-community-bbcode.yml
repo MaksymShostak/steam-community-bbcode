@@ -178,7 +178,7 @@ jobs:
           archives=(artifacts/*.tgz)
           test "${#archives[@]}" -eq 1
           [[ "${archives[0]}" == "$archive" && -f "$archive" && ! -L "$archive" ]]
-          test "$(realpath -- "$archive")" = "$(pwd -P)/$archive"
+          test "$(realpath --relative-to=. -- "$archive")" = "$archive"
           digest=$(jq -er '.archiveSha256 | strings' artifacts/consumer-report.json)
           [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
           printf '%s  %s\n' "$digest" "$archive" | sha256sum --check --strict

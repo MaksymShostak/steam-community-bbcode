@@ -1,18 +1,29 @@
 name: Set up npm
 description: Install and verify the repository's pinned npm version
+inputs:
+  package-manager:
+    description: Exact npm selector from a qualified build, or the source manifest's packageManager when omitted
 runs:
   using: composite
   steps:
     - shell: pwsh
+      env:
+        NPM_SELECTOR: ${{ inputs.package-manager }}
       run: |
-        $selector = node -p "require('./package.json').packageManager"
-        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-        if ($selector -notmatch '^npm@\d+\.\d+\.\d+$') { throw 'Expected an exact npm packageManager' }
-        $nodeDirectory = Split-Path -Parent (node -p 'process.execPath')
-        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-        $npmPrefix = if ($IsWindows) { $nodeDirectory } else { Split-Path -Parent $nodeDirectory }
+        $selector = $env:NPM_SELECTOR
+        if (-not $selector) {
+          $selector = node -p "require('./package.json').packageManager"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        }
+        if ($selector -cnotmatch '\Anpm@[0-9]+\.[0-9]+\.[0-9]+\z') { throw 'Expected an exact npm packageManager' }
+
+        # Install under a fresh runner prefix so npm can use its bundled modules throughout the install.
+        $npmPrefix = Join-Path $env:RUNNER_TEMP ('bbcode-npm-' + (New-Guid).ToString('N'))
         npm install --global --prefix "$npmPrefix" "$selector" --ignore-scripts --no-audit --no-fund
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-        $actual = npm --version
+        $npmBin = if ($IsWindows) { $npmPrefix } else { Join-Path $npmPrefix 'bin' }
+        $npmCommand = if ($IsWindows) { Join-Path $npmBin 'npm.cmd' } else { Join-Path $npmBin 'npm' }
+        $actual = & $npmCommand --version
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         if ("npm@$actual" -ne $selector) { throw "Expected $selector, got npm@$actual" }
+        Add-Content -LiteralPath $env:GITHUB_PATH -Value $npmBin -Encoding utf8
