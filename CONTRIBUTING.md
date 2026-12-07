@@ -30,6 +30,10 @@ The exact name `cli` is an exception for the multipurpose command dispatcher, no
 Keep npm lifecycle events and `pre`/`post` hooks under their exact npm-defined names; custom hooks must refer to an existing valid script.
 `test/development-command-names.test.js` enforces this repository convention; npm does not define a general custom-script naming standard or an implicit CI role for `cli`.
 
+The [action version catalog](.github/action-versions.json) owns the release tag and commit SHA for each external GitHub Actions repository.
+When adopting a Dependabot action update, update its catalog entry and run `npm run sync:action-versions` to refresh the literal workflow and composite action references.
+`npm run check:action-versions` checks for drift without writing, and the workflow tests enforce the same check.
+
 Edit source JSDoc to change the API reference and run `npm run generate:api-docs`.
 `npm run check:api-docs` qualifies imported generics and compares native generated Markdown with the committed reference.
 Supporting source modules in that reference explain referenced types; the package exports map still defines its public surface.
