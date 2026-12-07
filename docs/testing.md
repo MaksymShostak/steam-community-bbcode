@@ -163,9 +163,8 @@ The reporter matches the stored request and response bytes to their provenance h
 For a local single-case run, pass the same `--scenario` to the reporter with the emitted directory.
 It is separate from mutation testing and has a ten-minute job limit.
 
-Its syntax passes native actionlint; remote scheduling is not active because the owner requires all current changes to stay local.
-Adapt and activate it in the destination repository as part of that repository's CI setup.
-The original plan's selected-renderer qualification is complete here; destination schedule activation remains a delivery task.
+The workflow passed native actionlint during the original renderer qualification.
+Use the destination workflow's run history to verify scheduled execution.
 
 ## Actions selection and diagnostic evidence
 

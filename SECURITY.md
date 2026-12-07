@@ -1,15 +1,14 @@
 # Security policy
 
 This policy covers the `steam-community-bbcode` Node.js package, its CLI and its development/release tooling.
-The package is under qualification and has no stable public release.
 Its AGPL-3.0-only boundary is this standalone repository; copied third-party helpers and fixtures retain their original notices.
 
 ## Reporting a vulnerability
 
 Use the repository's [private vulnerability report](https://github.com/MaksymShostak/steam-community-bbcode/security/advisories/new).
-Include the package version or commit, Node version, API or CLI invocation, smallest useful input, observed result and security impact.
+Include the package version, such as `1.0.0`, or the source commit, along with the Node.js version.
+Describe the API call or CLI command, the smallest input that reproduces the issue, the observed result and the security impact.
 Keep sensitive data and exploit details in that private report.
-The destination channel was verified enabled on 11 September 2026.
 No response-time or supported-release commitment is implied.
 
 ## Trust boundaries and required properties
@@ -45,7 +44,9 @@ A diagnosed presentation loss can be an intended conversion policy; it is not ev
 No finding class is waived by this document.
 
 The default 1-MiB input limit is configurable and does not establish a CPU deadline or bound every allocation in native parsers.
-Reverse node/depth checks run after GFM parsing; forward conversion also invokes a native GFM consumer. The [security model](https://github.com/MaksymShostak/steam-community-bbcode/blob/6d0d731399c5afb6418c11682b2ad63bdb02d600/docs/security-model.md) records these limits.
+Reverse node and depth checks run after GFM parsing.
+Forward conversion also invokes a native GFM consumer.
+See the [security model and resource limits](https://github.com/MaksymShostak/steam-community-bbcode/blob/a1d59a1b0c5c8ba71bb03a2343a31263a24ac79b/docs/security-model.md).
 Applications exposed to hostile concurrent requests need their own workload and process controls.
 
 Tests, coverage scores and a local package check do not establish independent security approval, current Steam/GitHub rendering, CI success or release readiness.

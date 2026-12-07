@@ -469,8 +469,8 @@ No new runtime or development npm dependency is introduced.
 Omit owlapi's immutable GitHub-release reconciliation, custom archive parsers, package-specific shards and requirement that `next` be the only distribution tag.
 The requested tag must identify the release, while other valid release channels may coexist.
 Retain one tested archive, production SBOM/audit, same-run artifact integrity, scoped publication credentials and a fresh installed public consumer.
-The source checkout's current bootstrap workflow is implementation evidence, not proof of an operational trusted-publishing configuration in this repository.
-The package remains private during qualification; public metadata, first-publication authority and the exact npm trusted-publisher binding are separate owner actions.
+At this stage, the bootstrap workflow recorded the implementation and the package was private.
+Public metadata, first-publication authority and the exact npm trusted-publisher binding required separate owner approval.
 New npm bindings can restrict direct publishing, so activation must explicitly authorize the workflow's `npm publish` operation.
 
 Sources: [owlapi source revision](https://github.com/Hadden-Industries/owlapi/tree/2ac41c94e6630ca47ce110a484ec9af3b0b1f335), [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/), [npm provenance](https://docs.npmjs.com/generating-provenance-statements/), and [download-artifact 8.0.1](https://github.com/actions/download-artifact/releases/tag/v8.0.1).

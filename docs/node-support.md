@@ -2,41 +2,29 @@
 
 ## Support policy
 
-| Use                      | Owning declaration                                                                | Meaning                                                                         |
-| ------------------------ | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Installed consumers      | [`engines.node`](../package.json)                                                 | Minimum eligible stable Node version.                                           |
-| Source development       | [`devEngines.runtime`](../package.json)                                           | Separate minimums required by the locked development tools.                     |
-| Reference CI and release | [`.node-version`](../.node-version)                                               | One exact Node reference for routine reference jobs, release and qualification. |
-| Compatibility references | [Node 22](../.github/node-versions/22) and [Node 24](../.github/node-versions/24) | Exact older-family endpoints alongside the declared minimums.                   |
-
-The package admits stable Node.js 22.11.0 or newer.
-Official support follows the maintained ranges in the consumer qualification matrix.
-Current releases and stable versions outside those ranges receive best-effort support.
-Prereleases are outside the engine range.
+Version 1.0.0 requires stable Node.js 22.11.0 or newer, as declared by [`engines.node`](../package.json).
+Official support starts at 22.11.0 on Node.js 22, 24.11.0 on Node.js 24 and 26.0.0 on Node.js 26.
+Other stable releases that meet the package minimum receive best-effort support.
 Use the latest patched release on a supported LTS line for production.
 
-The qualified ranges start at 22.11.0, 24.11.0 and 26.0.0 within their respective majors.
-The minimums for Node 22 and 24 are their first LTS releases.
-Development minimums also satisfy the locked development dependency graph, including Sigstore 5.
-They are deliberately separate: consumers do not need the publisher's development tools.
-These targets require passing qualification before a release can claim the tested compatibility.
+## Source development
 
-`package.json#engines.node` declares consumer compatibility.
-`package.json#devEngines.runtime` is enforced by npm before `install`, `ci` and `run`, including `npm run set-up:development` on a fresh clone.
-Use that npm entry point for setup.
-The [`.node-version`](../.node-version) file identifies the exact reference build.
-Source development and installed consumer eligibility are declared separately.
-CI selects the exact npm version declared in [the root manifest](../package.json).
-The shared setup action installs and verifies that selection before project npm commands.
-Local development can use the npm bundled with a supported Node.js version; no separate local npm floor or exact-npm setup restriction is enforced.
+Choose a runtime that satisfies [`devEngines.runtime`](../package.json) for source development.
+Its minimums reflect the requirements of the locked development tools, including Sigstore 5.
+npm checks this range before `install`, `ci` and `run`.
+
+Local setup can use the npm bundled with a supported development runtime.
 Development requires stable Python at or above the minimum in `.python-version`.
 That file selects the reproducible Python reference for setup and CI; setup also accepts newer stable interpreters and compatible existing environments.
 Markdown Quality is a root development dependency that resolves through the repository lockfile.
 Setup uses the source development runtime range for Markdown checks.
 Development dependencies are excluded from the shipped converter dependency graph.
-Use `npm run set-up:development` on a supported development runtime, then `npm run check:product` for converter-only checks or `npm run check` for the complete local aggregate.
+Run `npm run set-up:development` from the source checkout, then `npm run check:product` for converter-only checks or `npm run check` for the complete local aggregate.
 
 ## Qualification and reproducibility
+
+The [`.node-version`](../.node-version) file selects the exact Node.js build for reference CI and releases.
+CI installs and verifies the exact npm version declared by [`packageManager`](../package.json) before running project npm commands.
 
 On Windows and Linux, the package checks workflow runs the public fresh-clone setup, product checks and matching Node declaration qualification at each development minimum and each pinned reference.
 Dedicated Markdown jobs check the entire authored corpus on both qualified platforms, even when only a link target or code changes.

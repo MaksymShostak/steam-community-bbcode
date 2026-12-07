@@ -1,13 +1,19 @@
 # Changelog
 
-## Unreleased
+## 1.0.0
 
-- Add Steam BBCode parsing with source spans, opaque code/noparse, resource limits and explicit malformed/unknown-source preservation.
-- Add Steam-aware MDAST and native GFM serialization, with executed policies for 37 observable constructs and two context-only renderer rules across six profiles.
-- Preserve standalone bracket labels literally and normalize ordinary layout whitespace at converted block/list boundaries while protecting opaque content.
-- Add an explicitly partial GFM-to-Steam API with unsupported-node accounting, safe literal encoding and bounded target output.
-- Expose bounded UTF-8 conversion, fidelity exit policy and conformance reporting through the installed CLI.
-- Add checked JavaScript contracts, generated declarations, installed consumers, structural regressions, seeded properties, runtime/mutation qualification and reproducible comparison evidence.
+First stable release of the JavaScript API and CLI, with TypeScript declarations.
+See the [installation instructions](README.md#install-and-use) and [Node support policy](docs/node-support.md#support-policy).
 
-No npm release or Steam publication has occurred.
-See [release qualification](docs/releasing.md) for the remaining acceptance and publication boundaries.
+- Convert Steam BBCode to GFM or a Markdown syntax tree.
+  The conversion policies cover 37 observable constructs and two context-only renderer rules across six profiles.
+- Preserve malformed and unknown source, standalone bracket labels, and opaque code content.
+  Normalize layout whitespace at converted block and list boundaries.
+- Convert a supported subset of GFM back to Steam BBCode, with diagnostics and accounting for unsupported nodes.
+- Keep rejected resource URLs as literal text.
+  Return empty conversion output with diagnostics when a configured resource limit is exceeded.
+- Use the CLI for bounded UTF-8 conversion, fidelity exit codes, and conformance reports.
+
+## 1.0.0-rc.1
+
+The [first standalone prerelease](https://github.com/MaksymShostak/steam-community-bbcode/releases/tag/v1.0.0-rc.1) introduced the ESM API, CLI and TypeScript declarations.

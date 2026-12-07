@@ -3,7 +3,7 @@
 # Comparative conversion evidence
 
 This benchmark executes unmodified published tools through their documented APIs.
-The candidate and three active alternatives yield 200 observations.
+The recorded run covers a local build of Steam Community BBCode and three alternatives across 200 observations.
 It compares 37 Steam-to-GFM cases and 13 GFM-to-Steam cases against independently authored semantic trees.
 
 The forward corpus includes four ordinary controls and 33 construct cases, many deliberately containing literal Markdown/HTML-shaped text.
@@ -12,16 +12,16 @@ Several failures can have the same underlying cause.
 
 The complete inputs, expectations, raw outputs, stderr, consumer trees, capability decisions, classifications, exact versions and input/package identities are in [results/windows-x64.json](results/windows-x64.json).
 Regenerate with the command below.
-The result date is an execution timestamp, not a release designation.
+The results identify the source and inputs for the recorded build.
 
 ## Scope and interpretation
 
-| Provider                                                                      | Version                           | Applicable direction and evidence                                   |
-| ----------------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------- |
-| Candidate                                                                     | Private development package 1.0.0 | Forward registry policies and the explicitly partial reverse subset |
-| [Steamify](https://github.com/pivoshenko/steamify)                            | 2.0.1                             | Both directions; README supported-feature lists                     |
-| [Steam Editor Tools](https://github.com/cainmagi/steam-editor-tools)          | 0.5.1                             | `DocumentParser.parse_markdown` followed by `BBCodeRenderer.render` |
-| [BUTR Markdown converter](https://github.com/BUTR/Converter.MarkdownToBBCode) | 1.0.0.29                          | Native Markdown-to-Steam CLI, default options                       |
+| Provider                                                                      | Version                    | Applicable direction and evidence                                   |
+| ----------------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------- |
+| Steam Community BBCode                                                        | 1.0.0 development snapshot | Forward registry policies and the explicitly partial reverse subset |
+| [Steamify](https://github.com/pivoshenko/steamify)                            | 2.0.1                      | Both directions; README supported-feature lists                     |
+| [Steam Editor Tools](https://github.com/cainmagi/steam-editor-tools)          | 0.5.1                      | `DocumentParser.parse_markdown` followed by `BBCodeRenderer.render` |
+| [BUTR Markdown converter](https://github.com/BUTR/Converter.MarkdownToBBCode) | 1.0.0.29                   | Native Markdown-to-Steam CLI, default options                       |
 
 All three active comparator packages carry MIT licences.
 Installed licence texts and package metadata were inspected; their identities are retained.
@@ -36,9 +36,9 @@ A warning cannot excuse a wrong output tree.
 Unsupported directions and unclaimed constructs are `NOT_SUPPORTED_BY_PROJECT`, not failures.
 The classifier separately retains wrong structure, silent loss, unconverted source markup and execution exceptions.
 
-The candidate meets all 50 authored cases.
+The tested build meets all 50 authored cases.
 That includes diagnosed fallbacks; it does not mean every Steam feature has a lossless GFM equivalent.
-No alternative exceeds the candidate on this selected documented Steam-source corpus.
+No alternative exceeds the tested build on this selected documented Steam-source corpus.
 
 This is not a global dominance claim: the reverse subset intentionally preserves features such as inline code, heading levels 4–6 and meaningful image alt text that other projects choose to transform.
 Those alternative capabilities remain relevant.
@@ -61,7 +61,7 @@ The raw results show these distinct issues or policy differences:
   Steamify and Steam Editor Tools also leave this fixture active.
 
 Forward results use the native GFM syntax parser with its supported extension composition.
-Reverse results use the candidate Steam consumer, followed by that native GFM parser, against authored expected trees.
+Reverse results use the benchmarked build's Steam consumer, followed by that native GFM parser, against authored expected trees.
 
 This dependency limits the independence of reverse classifications: inspect raw output before reporting an upstream defect.
 These are not browser screenshots, Steam renderer results, security findings, or evidence of complete coverage of the other projects.

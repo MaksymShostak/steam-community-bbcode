@@ -67,9 +67,8 @@ The performance qualification runs hostile opaque text and adjacent formatting i
 It checks complete output and diagnostics, not only termination.
 That fixture budget does not become a deadline enforced by the synchronous API or a general native-parser memory bound.
 
-The owner accepted the current performance limitation on 10 September 2026: unmodified `mdast-util-to-markdown` 2.1.2 can take quadratic time on large punctuation-heavy text.
-Near the general 1-MiB input allowance, a retained hostile case exceeds the five-second regression budget; the upstream defect remains unresolved.
-This acceptance qualifies the existing documented resource contract, not a claim that the defect is fixed or large hostile inputs are cheap.
+On 10 September 2026, the owner accepted a performance limitation observed with unmodified `mdast-util-to-markdown` 2.1.2.
+In that qualification, large punctuation-heavy text exposed quadratic behavior, and a retained case near the 1-MiB input allowance exceeded the five-second regression budget.
 
 ### Set a Workshop input limit
 
@@ -80,7 +79,7 @@ Valve documents an [8,000-byte Workshop description limit](https://partner.steam
 
 The maintained tests cover acceptance at 8,000 bytes, rejection above it including multibyte text, and preservation of the general default.
 The limit bounds accepted input, not conversion time; services needing a hard deadline must isolate synchronous conversion in an externally supervised worker or process.
-Current sample timings and their measurement scope are recorded in [testing](testing.md#performance-disposition).
+See the [sample timings and measurement scope](testing.md#performance-disposition).
 
 ## Evidence and outstanding assurance
 

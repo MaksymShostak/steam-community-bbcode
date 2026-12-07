@@ -2,7 +2,7 @@
 
 The release implementation reuses owlapi's candidate, checksum and public-registry verification code.
 The exact source revision and retained controls are recorded in [software selection](software-selection.md).
-The manifest selects `1.0.0` for the first stable release, with npm distribution tag `latest`.
+Version `1.0.0` is the first stable release and uses npm distribution tag `latest`.
 The original `1.0.0-rc.1` prerelease used `next` and remains available by exact version.
 
 ## Current delivery scope
@@ -70,8 +70,14 @@ Use `npm run pack:release -- --output artifacts/my-candidate` to choose an empty
 The empty-directory requirement prevents mixing files from different attempts; it does not impose an immutable-release policy.
 Keep the printed archive with its evidence through publication and registry verification.
 
+To inspect the exact candidate as an installed dependency, install its tarball in a separate test project.
+
+```sh
+npm install /path/to/steam-community-bbcode-1.0.0.tgz
+```
+
 The owner-approved performance disposition and completed selected-renderer qualification are recorded in [testing](testing.md).
-The explicit [licence compatibility assessment](licensing-review.md) covers the current graph and distribution boundary.
+The [licence compatibility assessment](licensing-review.md) records the graph and distribution boundary from the original review.
 These local results do not activate the destination's renderer schedule, public CI or publication controls.
 
 ## Release acceptance
@@ -92,7 +98,7 @@ Review the native archive allowlist and actual installed files, declaration maps
 Keep AGPL-3.0-only explicit and exclude tests, comparison environments, credentials and local artifacts from the distribution.
 The release production SBOM supplements the existing main and isolated tooling inventories; SBOM metadata is not legal clearance.
 
-Use the completed [licence compatibility assessment](licensing-review.md) for this unchanged graph and packaging boundary.
+Use the [licence compatibility assessment](licensing-review.md) to review dependency licences and the packaging boundary.
 The accepted plan requires explicit legal review, not mandatory independent legal counsel; escalate concrete unresolved rights or terms if the destination changes the distribution.
 Keep the original comparison and qualification evidence with the approved release.
 
@@ -101,11 +107,11 @@ Keep the original comparison and qualification evidence with the approved releas
 The repository workflow **Steam Community BBCode release** has a manual `publish` input, defaulting to false.
 Its default run qualifies and retains a candidate without publishing.
 Supply the manifest's exact `version` and its `publishConfig.tag` for both qualification and publication.
-For the first stable release, use `version: 1.0.0` and `tag: latest`.
+For `1.0.0`, enter `1.0.0` for `version` and `latest` for `tag`.
 
+Commit the approved version and tag before dispatching the workflow.
 The release run calls the same-revision runtime/mutation and CodeQL workflows before creating the candidate.
 PR dependency review remains a reviewed-change gate; CodeQL analysis success does not itself mean zero findings.
-After destination workflow qualification, approve and commit the actual public package version and complete the release obligations.
 
 Configure npm's trusted publisher for that destination's reviewed workflow and environment; the current reusable names are `steam-community-bbcode-release.yml` and `npm-release`.
 Do not bind this package's publisher to the ONI repository.
@@ -114,52 +120,7 @@ The binding must allow direct `npm publish`; a binding limited to staged publish
 If npm requires an initial package before that binding can be created, the owner must arrange that first publication separately.
 No bootstrap token or credential is stored by this implementation.
 
-### Historical first prerelease and GitHub release
-
-The owner selected a local, owner-authenticated 2FA bootstrap for the first available `1.0.0-rc.N` version under `next`, followed by OIDC for subsequent releases.
-Prepare and qualify the exact public candidate before requesting publication approval.
-The bootstrap checks that the hosted publisher was skipped throughout the qualification run.
-If qualification was rerun, the successful build must still match the original runner and execution timestamps.
-Use the owner-approved bootstrap entry point from a clean checkout of the candidate's source commit:
-
-```sh
-npm run qualify:release -- --candidate artifacts/my-candidate --oni-repository ../oxygen-not-included-worktrees/bbcode-readme-consumer --output artifacts/bootstrap-preflight.json
-npm run publish:bootstrap-release -- --candidate artifacts/my-candidate --oni-repository ../oxygen-not-included-worktrees/bbcode-readme-consumer --output artifacts/bootstrap-publication.json
-```
-
-Each command requires a new report path and re-runs the complete preflight.
-It reuses `owlapi`'s exact npm dry-run comparisons and bootstrap state classification from commit `2ac41c94e6630ca47ce110a484ec9af3b0b1f335`.
-The converter-specific additions compare the candidate with the successful hosted run's downloaded artifact, run native `publint --strict` on that exact tarball, and install it into a fresh consumer with a fresh npm cache.
-
-The existing ONI `pipeline sync-readme --check` command must confirm that generated Workshop BBCode produces the current README without diagnostics or byte changes.
-The ONI checkout must also be clean so its recorded commit identifies the tested implementation; local probes against uncommitted work are not release acceptance.
-
-No replacement BBCode parser, package archive parser or ONI workflow is implemented here.
-The `publint@0.3.24` dependency is MIT-licensed development tooling and is excluded from runtime installations.
-This bounded adaptation uses preservation tests for the reused contracts and focused tests for the ONI result boundary; mutation remains part of hosted final candidate qualification.
-
-Authenticate the native GitHub CLI for artifact retrieval and use the owner's native npm login for publication.
-Environment npm tokens are rejected; no credential is retained in the report.
-An attempted publication is recorded as requiring registry verification even when native npm exits successfully.
-
-Publish its retained tarball with native npm, `--ignore-scripts`, the explicit public registry and `--tag next`; do not repack it during publication.
-This local bootstrap has no GitHub workflow provenance and must not be reported as an OIDC release.
-
-Verify its registry archive hashes, exact installed coordinate, API/CLI/declarations, registry signatures and production audit, retaining a separately labelled bootstrap report.
-The normal `verify:registry` command remains strict about expected CI provenance; it is not a bootstrap success oracle.
-
-Prepare a GitHub prerelease draft for the matching `v<version>` tag and exact qualified source commit.
-Include release notes, the identical npm tarball, checksums, production SBOM and public qualification evidence.
-Keep private recovery bundles and undisclosed security evidence out of release assets.
-
-Publish the GitHub prerelease after the authorized npm publication passes registry verification, with the exact npm coordinate and bootstrap provenance limitation in its notes.
-GitHub's automatically generated source archives are separate from the npm tarball; do not claim they are byte-identical.
-Use the native GitHub CLI to create the draft and upload assets; this procedure adds no privileged project-code execution to the npm publishing job.
-
-If immutable releases are enabled under a separately approved repository setting, attach and verify every asset while the release is still a draft, as recommended by [GitHub](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository).
-Release publication remains a separate owner approval; creating a draft does not establish acceptance or npm publication.
-
-For the stable release after the bootstrap, dispatch the reviewed `main` revision with `publish: true`, `version: 1.0.0` and `tag: latest`.
+After release approval, dispatch the reviewed `main` revision with `publish: true` and the manifest's version and tag.
 The private development flag and a dirty candidate prevent publication.
 
 The consumer matrix and publisher download the producing job's artifact ID and check the native transport digest.
@@ -209,3 +170,49 @@ Hosted verification checks the signed invocation against the successful publishe
 When verifying manually after a later first publication, pass `--publication-attempt` with that publisher's observed attempt.
 The default is the candidate's build attempt for historical same-attempt releases.
 Live trusted-publisher configuration and a successful public-registry run are required before claiming operational publication.
+
+## Historical first prerelease and GitHub release
+
+The [`1.0.0-rc.1` prerelease](https://github.com/MaksymShostak/steam-community-bbcode/releases/tag/v1.0.0-rc.1) used a local, owner-authenticated 2FA bootstrap under `next`.
+The following procedure records that publication path.
+Prepare and qualify the exact public candidate before requesting publication approval.
+The bootstrap checks that the hosted publisher was skipped throughout the qualification run.
+If qualification was rerun, the successful build must still match the original runner and execution timestamps.
+Use the owner-approved bootstrap entry point from a clean checkout of the candidate's source commit:
+
+```sh
+npm run qualify:release -- --candidate artifacts/my-candidate --oni-repository ../oxygen-not-included-worktrees/bbcode-readme-consumer --output artifacts/bootstrap-preflight.json
+npm run publish:bootstrap-release -- --candidate artifacts/my-candidate --oni-repository ../oxygen-not-included-worktrees/bbcode-readme-consumer --output artifacts/bootstrap-publication.json
+```
+
+Each command requires a new report path and re-runs the complete preflight.
+It reuses `owlapi`'s exact npm dry-run comparisons and bootstrap state classification from commit `2ac41c94e6630ca47ce110a484ec9af3b0b1f335`.
+The converter-specific additions compare the candidate with the successful hosted run's downloaded artifact, run native `publint --strict` on that exact tarball, and install it into a fresh consumer with a fresh npm cache.
+
+The existing ONI `pipeline sync-readme --check` command must confirm that generated Workshop BBCode produces the current README without diagnostics or byte changes.
+The ONI checkout must also be clean so its recorded commit identifies the tested implementation; local probes against uncommitted work are not release acceptance.
+
+No replacement BBCode parser, package archive parser or ONI workflow is implemented here.
+The `publint@0.3.24` dependency is MIT-licensed development tooling and is excluded from runtime installations.
+This bounded adaptation uses preservation tests for the reused contracts and focused tests for the ONI result boundary; mutation remains part of hosted final candidate qualification.
+
+Authenticate the native GitHub CLI for artifact retrieval and use the owner's native npm login for publication.
+Environment npm tokens are rejected; no credential is retained in the report.
+An attempted publication is recorded as requiring registry verification even when native npm exits successfully.
+
+Publish its retained tarball with native npm, `--ignore-scripts`, the explicit public registry and `--tag next`; do not repack it during publication.
+This local bootstrap has no GitHub workflow provenance and must not be reported as an OIDC release.
+
+Verify its registry archive hashes, exact installed coordinate, API/CLI/declarations, registry signatures and production audit, retaining a separately labelled bootstrap report.
+The normal `verify:registry` command remains strict about expected CI provenance; it is not a bootstrap success oracle.
+
+Prepare a GitHub prerelease draft for the matching `v<version>` tag and exact qualified source commit.
+Include release notes, the identical npm tarball, checksums, production SBOM and public qualification evidence.
+Keep private recovery bundles and undisclosed security evidence out of release assets.
+
+Publish the GitHub prerelease after the authorized npm publication passes registry verification, with the exact npm coordinate and bootstrap provenance limitation in its notes.
+GitHub's automatically generated source archives are separate from the npm tarball; do not claim they are byte-identical.
+Use the native GitHub CLI to create the draft and upload assets; this procedure adds no privileged project-code execution to the npm publishing job.
+
+If immutable releases are enabled under a separately approved repository setting, attach and verify every asset while the release is still a draft, as recommended by [GitHub](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository).
+Release publication remains a separate owner approval; creating a draft does not establish acceptance or npm publication.

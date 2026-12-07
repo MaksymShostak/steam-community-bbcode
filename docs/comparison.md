@@ -1,7 +1,7 @@
 # Comparison evidence
 
 The maintained comparison executes 50 authored cases: 37 forward and 13 reverse.
-The candidate and three active alternatives yield 200 observations, including unsupported directions.
+The recorded run compares a local build of Steam Community BBCode with three alternatives across 200 observations, including unsupported directions.
 These cases exercise documented capabilities and literal-text preservation; they are not a representative workload or a performance benchmark.
 
 The source checkout's `comparison/README.md` describes applicability and native reproduction.
@@ -9,7 +9,7 @@ The source checkout's `comparison/README.md` describes applicability and native 
 Those development artifacts are deliberately absent from the packed runtime.
 Run `npm run compare:alternatives` only after installing the isolated comparator graphs described there; ordinary checks do not require those environments.
 
-The current recorded candidate meets all 50 corpus contracts, including explicit preservation where GFM or the qualified Steam subset cannot express a feature.
+The tested build meets all 50 corpus contracts, including explicit preservation where GFM or the qualified Steam subset cannot express a feature.
 Steamify 2.0.1, Steam Editor Tools 0.5.1 and the BUTR converter 1.0.0.29 are invoked unmodified through documented APIs.
 A project is compared only where its capability evidence makes the case applicable.
 

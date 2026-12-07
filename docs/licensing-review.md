@@ -1,12 +1,12 @@
 # Licence compatibility assessment
 
-Reviewed 10 September 2026 for the private `steam-community-bbcode` 1.0.0 source package, with a standalone development-tool supplement on 11 September 2026.
+This assessment records the 10 September 2026 review of a development snapshot of `steam-community-bbcode`, with a development-tool supplement on 11 September 2026.
 This is the documented assessment selected by the owner, not an independent lawyer's opinion or authorization to publish.
 The accepted baseline requires explicit pre-release legal review; it does not prescribe independent legal counsel.
 
 ## Conclusion and distribution boundary
 
-No incompatible licence term was identified for the converter's current AGPL-3.0-only distribution.
+The review identified no incompatible licence terms for the AGPL-3.0-only distribution it assessed.
 Its 66 production dependency entries comprise 60 MIT and six Apache-2.0 entries, all with retained full installed licence texts.
 This conclusion depends on preserving those dependencies' separate grants, copyright notices and applicable notices.
 AGPL-3.0-only describes this package's own work; it does not replace the licences of its dependencies or copied fixture material.
@@ -17,7 +17,7 @@ Dependencies are installed separately through npm; the archive does not bundle t
 Tests, comparators, development tools, `node_modules`, local evidence and the historical mod-description fixture are outside its allowlist.
 The owlapi release-script reuse retains attribution within the same AGPL-3.0-only boundary described in [software selection](software-selection.md#release-tooling-reuse-9-september-2026).
 
-The assessment supports the currently authorized local source handoff.
+The assessment supported the local source handoff.
 Public identity, source availability, destination packaging and publication approval remain destination release responsibilities described in [releasing](releasing.md).
 Reassess concrete changes to dependencies, copied material, bundling or service deployment; there is no blanket requirement to commission a lawyer before moving the unchanged source.
 
