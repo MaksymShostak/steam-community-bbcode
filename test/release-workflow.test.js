@@ -631,9 +631,11 @@ test("release qualification reuses all same-revision runtime, mutation and secur
 
 test("the release workflow defaults to the package's npm tag and rejects a different dispatch tag", () => {
   const { document } = readWorkflow("steam-community-bbcode-release");
+  /** @type {{version: string, engines: {node: string}, publishConfig: {tag: string}}} */
   const manifest = JSON.parse(
     readFileSync(new URL("../package.json", import.meta.url), "utf8"),
   );
+  /** @type {{version: string, packages: {"": {version: string, engines: {node: string}}}}} */
   const lock = JSON.parse(
     readFileSync(new URL("../package-lock.json", import.meta.url), "utf8"),
   );

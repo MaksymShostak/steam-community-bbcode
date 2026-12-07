@@ -33,9 +33,11 @@ function requiredEnvironment(name) {
   return value;
 }
 
-let releaseTag;
-if (process.env["GITHUB_ACTIONS"] === "true") {
-  releaseTag = requiredEnvironment("RELEASE_TAG");
+const releaseTag =
+  process.env["GITHUB_ACTIONS"] === "true"
+    ? requiredEnvironment("RELEASE_TAG")
+    : undefined;
+if (releaseTag !== undefined) {
   /** @type {{publishConfig?: {tag?: string}}} */
   const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
   assert.equal(

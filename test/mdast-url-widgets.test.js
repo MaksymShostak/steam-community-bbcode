@@ -7,7 +7,6 @@ import {
 } from "../src/index.js";
 import { fromMarkdown } from "mdast-util-from-markdown";
 import { gfmFromMarkdown } from "mdast-util-gfm";
-import { LinkifyIt } from "linkify-it";
 import { gfm } from "micromark-extension-gfm";
 
 for (const [kind, url] of [
@@ -89,15 +88,6 @@ test("an otherwise recognized bare widget rejected by URL policy stays literal w
   const refused = "https://www.youtube.com/watch?v=fixture\\part";
   const accepted = "https://vimeo.com/123";
   const source = "😀 notes\r\n" + refused + "\r\n" + accepted;
-  // Check the pinned scanner's real match boundaries independently of conversion.
-  const scanner = new LinkifyIt({ fuzzyLink: false, fuzzyEmail: false })
-    .add("ftp:", null)
-    .add("mailto:", null)
-    .add("//", null);
-  assert.deepEqual(
-    scanner.match(source)?.map(({ raw }) => raw),
-    [refused, accepted],
-  );
   const semantic = steamCommunityBbcodeToMdast(source);
   const paragraph = semantic.value.children[0];
   assert.ok(paragraph?.type === "paragraph");

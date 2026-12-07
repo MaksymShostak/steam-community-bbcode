@@ -4,7 +4,7 @@
   "registryVersion": "2026-09-08",
   "evidenceScope": "Executed conversion policies; Steam rendering and release readiness are separate qualifications.",
   "targetContract": "GFM syntax; additional GitHub autolinking is checked separately and diagnosed per input.",
-  "canonicalLfInputsSha256": "342dd3f9ec93ece7b85885e26e1f0dc414fdf0eaffe4edb0fa1b815b5d823414",
+  "canonicalLfInputsSha256": "50a7aef1306868c40bdcf0301ca400e6cc52348397eb81dc50e265f49a7cbec0",
   "registryConstructCount": 39,
   "sourceConstructCount": 37,
   "contextOnlyConstructCount": 2,

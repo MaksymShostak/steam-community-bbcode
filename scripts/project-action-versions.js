@@ -120,6 +120,7 @@ export function synchronizeActionVersions({ write = false } = {}) {
       existsSync(new URL(name, root)),
     ),
   ].sort();
+  /** @type {Set<string>} */
   const used = new Set();
   const changes = files.flatMap((file) => {
     const url = new URL(file, root);
