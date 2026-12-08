@@ -11,9 +11,9 @@ on:
         type: boolean
         default: false
       tag:
-        description: npm distribution tag for this release
+        description: npm distribution tag declared by the candidate manifest
         type: string
-        default: next
+        default: latest
         required: true
       version:
         description: Exact package version approved for this candidate
@@ -40,40 +40,63 @@ jobs:
   candidate:
     name: Qualify the release archive
     needs: [qualification, security]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     outputs:
       artifact_id: ${{ steps.archive.outputs.artifact-id }}
       candidate_sha256: ${{ steps.identity.outputs.sha256 }}
+      tarball_sha256: ${{ steps.identity.outputs.tarball_sha256 }}
+      candidate_attempt: ${{ steps.identity.outputs.attempt }}
+      node: ${{ steps.runtime.outputs.node }}
+      npm: ${{ steps.runtime.outputs.npm }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: $/.github/actions/setup-node
         with:
-          node-version: 24.21.0
-          package-manager-cache: false
+          node-version-file: .node-version
       - name: Select the qualified npm CLI
-        run: npm install --global npm@12.2.0 --ignore-scripts --no-audit --no-fund
+        uses: ./.github/actions/setup-npm
+      - name: Record the qualified publication toolchain
+        id: runtime
+        shell: bash
+        run: |
+          echo "node=$(node -p 'process.versions.node')" >> "$GITHUB_OUTPUT"
+          echo "npm=$(npm --version)" >> "$GITHUB_OUTPUT"
       - name: Install the locked package and isolated tooling
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           npm --prefix tooling/type-coverage ci --ignore-scripts --no-audit --no-fund
           npm --prefix tooling/api-docs ci --ignore-scripts --no-audit --no-fund
-          npm run install:markdown
-      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          version: "0.13.0"
-          activate-environment: true
-          venv-path: ${{ runner.temp }}/python
-          no-project: true
-          enable-cache: false
+          python-version-file: .python-version
+      - name: Create the hosted Python environment
+        shell: bash
+        run: |
+          python -m venv "$RUNNER_TEMP/python"
+          echo "VIRTUAL_ENV=$RUNNER_TEMP/python" >> "$GITHUB_ENV"
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            echo "$RUNNER_TEMP/python/Scripts" >> "$GITHUB_PATH"
+          else
+            echo "$RUNNER_TEMP/python/bin" >> "$GITHUB_PATH"
+          fi
       - name: Retain Python for the standard-library observer and optional comparator
         run: |
           python -m venv .venv
+      - name: Set up pinned jq for Bash tests
+        run: node scripts/repository-jq.js
+      - name: Check all authored Markdown for the release candidate
+        shell: bash
+        run: |
+          markdown_stop_token="$(node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('hex'))")"
+          trap 'markdown_status=$?; printf "\n::%s::\n" "$markdown_stop_token"; exit "$markdown_status"' EXIT
+          printf '::stop-commands::%s\n' "$markdown_stop_token"
+          npm run --silent check:markdown 2>&1
       - name: Run the existing converter qualification
-        run: npm run check
+        run: npm run check:product
       - name: Build and exercise the retained archive
         env:
           RELEASE_TAG: ${{ inputs.tag }}
@@ -91,8 +114,13 @@ jobs:
       - name: Bind the candidate metadata to this job
         id: identity
         working-directory: artifacts/release-transfer
+        shell: bash
         run: |
-          echo "sha256=$(sha256sum candidate.json | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          tarball_sha256=$(jq -er '.tarball.sha256 | strings' candidate.json)
+          [[ "$tarball_sha256" =~ ^[0-9a-f]{64}$ ]]
+          descriptor_sha256=$(sha256sum candidate.json | cut -d ' ' -f 1)
+          printf 'sha256=%s\ntarball_sha256=%s\nattempt=%s\n' "$descriptor_sha256" "$tarball_sha256" "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - name: Retain the candidate from this run
         id: archive
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -107,26 +135,31 @@ jobs:
     needs: candidate
     uses: ./.github/workflows/node-consumers.yml
     with:
-      artifact: steam-community-bbcode-candidate
+      artifact-id: ${{ needs.candidate.outputs.artifact_id }}
+      tarball-sha256: ${{ needs.candidate.outputs.tarball_sha256 }}
 
   publish:
     name: Publish the qualified archive
     needs: [candidate, consumers]
     if: inputs.publish && github.repository == 'MaksymShostak/steam-community-bbcode' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
     environment: npm-release
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
+    outputs:
+      publication_attempt: ${{ steps.publication.outputs.attempt }}
     permissions:
       contents: read
+      actions: read
       id-token: write
     steps:
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: $/.github/actions/setup-node
         with:
-          node-version: 24.20.0
+          node-version: ${{ needs.candidate.outputs.node }}
           registry-url: https://registry.npmjs.org/
-          package-manager-cache: false
       - name: Select the qualified npm CLI
-        run: npm install --global npm@12.2.0 --ignore-scripts --no-audit --no-fund
+        uses: $/.github/actions/setup-npm
+        with:
+          package-manager: npm@${{ needs.candidate.outputs.npm }}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           artifact-ids: ${{ needs.candidate.outputs.artifact_id }}
@@ -140,6 +173,7 @@ jobs:
           RELEASE_VERSION: ${{ inputs.version }}
           CANDIDATE_SHA256: ${{ needs.candidate.outputs.candidate_sha256 }}
           CANDIDATE_ARTIFACT_ID: ${{ needs.candidate.outputs.artifact_id }}
+          CANDIDATE_ATTEMPT: ${{ needs.candidate.outputs.candidate_attempt }}
         shell: bash
         run: |
           set -euo pipefail
@@ -149,10 +183,12 @@ jobs:
           test "$GITHUB_WORKFLOW_REF" = "$GITHUB_REPOSITORY/.github/workflows/steam-community-bbcode-release.yml@$GITHUB_REF"
           test "$GITHUB_WORKFLOW_SHA" = "$GITHUB_SHA"
           [[ "$CANDIDATE_ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]
+          [[ "$CANDIDATE_ATTEMPT" =~ ^[1-9][0-9]?$ && "$GITHUB_RUN_ATTEMPT" =~ ^[1-9][0-9]?$ ]]
+          (( CANDIDATE_ATTEMPT <= GITHUB_RUN_ATTEMPT && GITHUB_RUN_ATTEMPT <= 50 ))
           printf '%s  candidate.json\n' "$CANDIDATE_SHA256" | sha256sum --check --strict
           jq -e --arg sha "$GITHUB_SHA" --arg repo "$GITHUB_REPOSITORY" --arg repoId "$GITHUB_REPOSITORY_ID" \
             --arg ref "$GITHUB_REF" --arg workflow "$GITHUB_WORKFLOW_REF" --arg run "$GITHUB_RUN_ID" \
-            --arg attempt "$GITHUB_RUN_ATTEMPT" --arg version "$RELEASE_VERSION" --arg tag "$RELEASE_TAG" '
+            --arg attempt "$CANDIDATE_ATTEMPT" --arg version "$RELEASE_VERSION" --arg tag "$RELEASE_TAG" '
             .schemaVersion == 2 and .package.name == "steam-community-bbcode" and
             .package.license == "AGPL-3.0-only" and .package.private == false and .package.version == $version and
             .source.dirty == false and .source.commit == $sha and
@@ -162,23 +198,72 @@ jobs:
             .release.runId == $run and .release.runAttempt == $attempt and .release.tag == $tag and
             .release.qualification == {"runtimeAndMutation":"success","security":"success"}
           ' candidate.json > /dev/null
-      - name: Verify and publish the retained bytes through npm OIDC
-        working-directory: candidate
+      - name: Establish that no earlier attempt could have published this version
         env:
-          RELEASE_TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.version }}
         shell: bash
         run: |
           set -euo pipefail
-          sha256sum --check --strict SHA256SUMS
-          archives=(steam-community-bbcode-*.tgz)
+          base="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          for (( n=1; n<GITHUB_RUN_ATTEMPT; n++ )); do
+            gh api "$base/attempts/$n" | jq -e --argjson run "$GITHUB_RUN_ID" --argjson attempt "$n" \
+              --arg repo "$GITHUB_REPOSITORY" --arg sha "$GITHUB_SHA" '
+                .id == $run and .run_attempt == $attempt and .status == "completed" and
+                .repository.full_name == $repo and .head_repository.full_name == $repo and
+                .head_sha == $sha and .head_branch == "main" and .event == "workflow_dispatch" and
+                .path == ".github/workflows/steam-community-bbcode-release.yml"' > /dev/null
+            gh api "$base/attempts/$n/jobs?per_page=100" | jq -e --argjson run "$GITHUB_RUN_ID" \
+              --argjson attempt "$n" --arg sha "$GITHUB_SHA" '
+                (.jobs | type == "array") and .total_count > 0 and .total_count == (.jobs | length) and
+                .total_count == ([.jobs[].id] | unique | length) and
+                all(.jobs[]; (.id | type == "number") and .id > 0 and .run_id == $run and .run_attempt == $attempt and .head_sha == $sha and .status == "completed") and
+                ([.jobs[] | select(.name == "Publish the qualified archive")] as $publishers |
+                  if ($publishers | length) == 0 then
+                    any(.jobs[]; (.name == "Qualify the release archive" or (.name | startswith("Qualify candidate consumer minimums and latest releases / "))) and
+                      (.conclusion == "failure" or .conclusion == "skipped" or .conclusion == "cancelled"))
+                  else ($publishers | length) == 1 and ($publishers[0] |
+                    if .conclusion == "skipped" then all(.steps[]?; .status == "completed" and .conclusion == "skipped")
+                    else [.steps[] | select(.name == "Verify and publish the retained bytes through npm OIDC")] |
+                      length == 1 and .[0].status == "completed" and .[0].conclusion == "skipped" end)
+                  end)' > /dev/null
+          done
+          version=$(jq -nr --arg version "$RELEASE_VERSION" '$version|@uri')
+          status=$(curl --silent --show-error --max-time 30 --header 'Cache-Control: no-cache' --output /dev/null \
+            --write-out '%{http_code}' "https://registry.npmjs.org/steam-community-bbcode/$version")
+          test "$status" = 404
+      - name: Verify and publish the retained bytes through npm OIDC
+        id: publication
+        working-directory: candidate
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_VERSION: ${{ inputs.version }}
+          CANDIDATE_SHA256: ${{ needs.candidate.outputs.candidate_sha256 }}
+          EXPECTED_TARBALL_SHA256: ${{ needs.candidate.outputs.tarball_sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          [[ "$CANDIDATE_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          [[ -f candidate.json && ! -L candidate.json ]]
+          printf '%s  candidate.json\n' "$CANDIDATE_SHA256" | sha256sum --check --strict
+          archive=$(jq -er '.tarball.filename | strings' candidate.json)
+          [[ "$archive" =~ ^steam-community-bbcode-[A-Za-z0-9.+-]+\.tgz$ ]]
+          test "$archive" = "steam-community-bbcode-$RELEASE_VERSION.tgz"
+          digest=$(jq -er '.tarball.sha256 | strings' candidate.json)
+          [[ "$digest" =~ ^[0-9a-f]{64}$ && "$digest" == "$EXPECTED_TARBALL_SHA256" ]]
+          archives=(*.tgz)
           test "${#archives[@]}" -eq 1
-          test -f "${archives[0]}"
-          npm publish "${archives[0]}" --ignore-scripts --provenance --access public --tag "$RELEASE_TAG" --registry=https://registry.npmjs.org/
+          [[ "${archives[0]}" == "$archive" && -f "$archive" && ! -L "$archive" ]]
+          sha256sum --check --strict SHA256SUMS
+          printf '%s  %s\n' "$digest" "$archive" | sha256sum --check --strict
+          npm publish "$archive" --ignore-scripts --provenance --access public --tag "$RELEASE_TAG" --registry=https://registry.npmjs.org/
+          echo "attempt=$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
 
   verify_registry:
     name: Verify the public registry and installed consumer
     needs: [candidate, publish]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
       contents: read
@@ -187,12 +272,11 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: $/.github/actions/setup-node
         with:
-          node-version: 24.20.0
-          package-manager-cache: false
+          node-version-file: .node-version
       - name: Select the qualified npm CLI
-        run: npm install --global npm@12.2.0 --ignore-scripts --no-audit --no-fund
+        uses: ./.github/actions/setup-npm
       - name: Install the verifier and TS 7 compiler
         run: npm ci --ignore-scripts --no-audit --no-fund
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -205,11 +289,19 @@ jobs:
         working-directory: candidate
         run: sha256sum --check --strict SHA256SUMS
       - name: Verify public bytes, signatures, provenance and consumers
+        id: verification
         env:
           RELEASE_TAG: ${{ inputs.tag }}
-        run: npm run verify:registry -- --candidate "$GITHUB_WORKSPACE/candidate" --tag "$RELEASE_TAG" --output "$GITHUB_WORKSPACE/registry-verification"
+          PUBLICATION_ATTEMPT: ${{ needs.publish.outputs.publication_attempt }}
+        run: npm run verify:registry -- --candidate "$GITHUB_WORKSPACE/candidate" --tag "$RELEASE_TAG" --publication-attempt "$PUBLICATION_ATTEMPT" --output "$GITHUB_WORKSPACE/registry-verification"
       - name: Report registry verification evidence
         if: ${{ !cancelled() }}
         env:
           EVIDENCE_OUTCOME: ${{ job.status }}
-        run: npm run generate:ci-evidence -- --mode registry --registry-directory registry-verification
+          REGISTRY_INVOCATION_ID: ${{ steps.verification.outputs.invocation-id }}
+          REGISTRY_TARBALL_SHA256: ${{ steps.verification.outputs.tarball-sha256 }}
+        run: >-
+          npm run generate:ci-evidence -- --mode registry
+          --registry-directory registry-verification
+          --registry-invocation-id "$REGISTRY_INVOCATION_ID"
+          --registry-tarball-sha256 "$REGISTRY_TARBALL_SHA256"

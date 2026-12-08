@@ -3,24 +3,25 @@
 # Comparative conversion evidence
 
 This benchmark executes unmodified published tools through their documented APIs.
-The candidate and three active alternatives yield 200 observations.
+The recorded run covers a local build of Steam Community BBCode and three alternatives across 200 observations.
 It compares 37 Steam-to-GFM cases and 13 GFM-to-Steam cases against independently authored semantic trees.
+
 The forward corpus includes four ordinary controls and 33 construct cases, many deliberately containing literal Markdown/HTML-shaped text.
 These are conformance probes, not a representative workload or a performance benchmark.
 Several failures can have the same underlying cause.
 
 The complete inputs, expectations, raw outputs, stderr, consumer trees, capability decisions, classifications, exact versions and input/package identities are in [results/windows-x64.json](results/windows-x64.json).
 Regenerate with the command below.
-The result date is an execution timestamp, not a release designation.
+The results identify the source and inputs for the recorded build.
 
 ## Scope and interpretation
 
-| Provider                                                                      | Version                           | Applicable direction and evidence                                   |
-| ----------------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------- |
-| Candidate                                                                     | Private development package 1.0.0 | Forward registry policies and the explicitly partial reverse subset |
-| [Steamify](https://github.com/pivoshenko/steamify)                            | 2.0.1                             | Both directions; README supported-feature lists                     |
-| [Steam Editor Tools](https://github.com/cainmagi/steam-editor-tools)          | 0.5.1                             | `DocumentParser.parse_markdown` followed by `BBCodeRenderer.render` |
-| [BUTR Markdown converter](https://github.com/BUTR/Converter.MarkdownToBBCode) | 1.0.0.29                          | Native Markdown-to-Steam CLI, default options                       |
+| Provider                                                                      | Version                    | Applicable direction and evidence                                   |
+| ----------------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------- |
+| Steam Community BBCode                                                        | 1.0.0 development snapshot | Forward registry policies and the explicitly partial reverse subset |
+| [Steamify](https://github.com/pivoshenko/steamify)                            | 2.0.1                      | Both directions; README supported-feature lists                     |
+| [Steam Editor Tools](https://github.com/cainmagi/steam-editor-tools)          | 0.5.1                      | `DocumentParser.parse_markdown` followed by `BBCodeRenderer.render` |
+| [BUTR Markdown converter](https://github.com/BUTR/Converter.MarkdownToBBCode) | 1.0.0.29                   | Native Markdown-to-Steam CLI, default options                       |
 
 All three active comparator packages carry MIT licences.
 Installed licence texts and package metadata were inspected; their identities are retained.
@@ -35,9 +36,10 @@ A warning cannot excuse a wrong output tree.
 Unsupported directions and unclaimed constructs are `NOT_SUPPORTED_BY_PROJECT`, not failures.
 The classifier separately retains wrong structure, silent loss, unconverted source markup and execution exceptions.
 
-The candidate meets all 50 authored cases.
+The tested build meets all 50 authored cases.
 That includes diagnosed fallbacks; it does not mean every Steam feature has a lossless GFM equivalent.
-No alternative exceeds the candidate on this selected documented Steam-source corpus.
+No alternative exceeds the tested build on this selected documented Steam-source corpus.
+
 This is not a global dominance claim: the reverse subset intentionally preserves features such as inline code, heading levels 4–6 and meaningful image alt text that other projects choose to transform.
 Those alternative capabilities remain relevant.
 
@@ -59,7 +61,8 @@ The raw results show these distinct issues or policy differences:
   Steamify and Steam Editor Tools also leave this fixture active.
 
 Forward results use the native GFM syntax parser with its supported extension composition.
-Reverse results use the candidate Steam consumer, followed by that native GFM parser, against authored expected trees.
+Reverse results use the benchmarked build's Steam consumer, followed by that native GFM parser, against authored expected trees.
+
 This dependency limits the independence of reverse classifications: inspect raw output before reporting an upstream defect.
 These are not browser screenshots, Steam renderer results, security findings, or evidence of complete coverage of the other projects.
 
@@ -76,6 +79,7 @@ Earlier form-data, nwmatcher and qs repairs did not remove that remaining depend
 The complete preceding five-provider report, including all 250 observations, is preserved byte-for-byte in [the historical report](results/historical/windows-x64-2026-09-10.json).
 Its SHA-256 is `aafe061b9a4efc4dc1553b6790bc5cc7dad2b21cf17b6a4da87f80dc8fc79c45`.
 [Source commit b13825c](https://github.com/MaksymShostak/oxygen-not-included/tree/b13825c099c1ea715917af8cc67eaea6fff067e3/tools/steam-community-bbcode) retains the exact historical runner, capability policy and dependency locks.
+
 The current command does not install or execute that comparator, and its archived results are not included in current provider counts or relabelled as fresh runs.
 All 200 retained-provider observations and all 50 case definitions remain identical to that historical report.
 
@@ -85,8 +89,12 @@ These remain historical observations, with no claim that the generic package imp
 ## Reproduction
 
 Run from the repository root on Windows x64, with the checkout's stable `.venv` selected by `.python-version`, the repository Node/npm toolchain, and `.NET` 10 runtime installed.
-The active `requirements-windows.txt` lock is platform-specific; `requirements-windows-py314.txt` and the committed benchmark reports remain historical evidence.
-The active lock updates the Pydantic/core pair for native wheels on the selected interpreter; other comparator package versions are retained.
+The active `requirements-windows.txt` lock is platform-specific.
+`requirements-windows-py314.txt` is a security-maintained CPython 3.14 replay lock; it no longer denotes the exact dependencies used for the historical benchmark.
+The original locks remain recoverable at [source commit 6392129](https://github.com/MaksymShostak/steam-community-bbcode/tree/6392129f63218b5b315f9a72fa4d3a964fc3efc5/comparison/python), and the committed benchmark reports retain their original bytes and observed versions.
+
+The active lock uses the Pydantic/core pair with native wheels for the selected interpreter.
+Both replay locks use Pillow 13.0.0, certifi 2026.10.18 and SoupSieve 4.0, with hashes for the applicable wheels; the comparator packages remain unchanged.
 The converter's ordinary documented dependency setup must already be complete.
 
 ```powershell
@@ -103,6 +111,7 @@ No global setting, permission, tool, or root SDK version was changed.
 
 The npm command runs public APIs in separate processes, with a 30-second timeout and 8-MiB output cap per external case.
 Python uses child-only `PYTHONPATH` and native text streams configured to preserve newlines.
+
 The `.NET` CLI receives an actual UTF-8 file through `-i`, avoiding its path-or-text ambiguity.
 No shim, vendor patch, monkeypatch, alternate checker or checker suppression is involved.
 These execution bounds are benchmark bounds, not library guarantees.

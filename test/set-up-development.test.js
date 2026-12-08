@@ -12,6 +12,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setUpDevelopment } from "../scripts/set-up-development.js";
+import { jqVersion } from "../scripts/repository-jq.js";
 
 const pythonTarget = readFileSync(
   new URL("../.python-version", import.meta.url),
@@ -78,10 +79,10 @@ function fixture(t) {
         : "";
     return { status: 0, stdout, stderr: "" };
   };
-  return { root, npmCli, python, execute, calls, productOnly: true };
+  return { root, npmCli, python, execute, calls };
 }
 
-test("product setup installs exactly the locked graphs and retains Python without prose installation", (t) => {
+test("development setup installs each locked graph once and retains Python", (t) => {
   const f = fixture(t);
   setUpDevelopment(f);
   const installs = f.calls.filter((call) => call.args.includes("ci"));
@@ -101,6 +102,19 @@ test("product setup installs exactly the locked graphs and retains Python withou
       (call) => call.command === process.execPath && call.root === f.root,
     ),
   );
+  const patch = f.calls.findIndex((call) =>
+    call.args.includes("apply:patches"),
+  );
+  const lastInstall = installs.at(-1);
+  assert.ok(lastInstall);
+  assert.ok(patch > f.calls.indexOf(lastInstall));
+  assert.deepEqual(f.calls[patch]?.args, [
+    f.npmCli,
+    "--prefix",
+    "tooling/api-docs",
+    "run",
+    "apply:patches",
+  ]);
   assert.ok(
     f.calls.some(
       (call) =>
@@ -115,45 +129,58 @@ test("product setup installs exactly the locked graphs and retains Python withou
   );
 });
 
-test("Markdown installation is explicit and requires the qualified runtime before any installation", (t) => {
+test("a failed documentation patch stops setup before creating Python", (t) => {
   const f = fixture(t);
-  f.productOnly = false;
-  if (process.versions.node !== "24.21.0") {
-    assert.throws(
-      () => setUpDevelopment(f),
-      /Markdown setup requires Node 24\.21\.0/,
-    );
-    assert.equal(f.calls.length, 0);
-  } else {
-    const versions = setUpDevelopment(f);
-    assert.equal(versions.markdown, true);
-    assert.ok(
-      f.calls.some(
-        (call) =>
-          call.command === process.execPath &&
-          call.args.join("\0") ===
-            [f.npmCli, "run", "install:markdown"].join("\0"),
-      ),
-    );
-  }
+  const execute = f.execute;
+  f.execute = (command, args, root) => {
+    const result = execute(command, args, root);
+    return args.includes("apply:patches")
+      ? {
+          ...result,
+          status: 1,
+          stderr: "npm notice run apply:patches\n",
+          stdout: "TypeDoc patch no longer applies\n",
+        }
+      : result;
+  };
+  assert.throws(
+    () => setUpDevelopment(f),
+    /npm notice run apply:patches.*TypeDoc patch no longer applies/s,
+  );
+  assert.ok(f.calls.every((call) => !call.args.includes("venv")));
 });
 
-test("a compatible installed Node need not equal the reference pin", (t) => {
+test("development setup records the installed Node and npm versions", (t) => {
   const f = fixture(t);
   writeFileSync(join(f.root, ".node-version"), "24.20.0\n");
   const versions = setUpDevelopment(f);
   assert.equal(versions.node, process.versions.node);
+  assert.equal(versions.npm, "12.2.0");
+  assert.equal(versions.jq, jqVersion);
   assert.equal(f.calls.filter((call) => call.args.includes("ci")).length, 6);
 });
 
-test("mismatched npm and below-minimum Python stop before installations", (t) => {
+test("jq setup failure stops before dependency installation and preserves its diagnostic", (t) => {
+  const f = fixture(t);
+  const execute = f.execute;
+  f.execute = (command, args, root) => {
+    const result = execute(command, args, root);
+    return args.some((arg) => arg.endsWith("repository-jq.js"))
+      ? { ...result, status: 9, stderr: "jq checksum mismatch" }
+      : result;
+  };
+  assert.throws(() => setUpDevelopment(f), /9.*jq checksum mismatch/s);
+  assert.ok(f.calls.every((call) => !call.args.includes("ci")));
+});
+
+test("failed npm and below-minimum Python probes stop before installations", (t) => {
   for (const prerequisite of ["npm", "Python"]) {
     const f = fixture(t);
     const execute = f.execute;
     f.execute = (command, args, root) => {
       const result = execute(command, args, root);
       if (prerequisite === "npm" && args.includes("--version"))
-        return { ...result, stdout: "0.0.0\n" };
+        return { ...result, status: 1, stderr: "npm probe failed" };
       if (prerequisite === "Python" && args.includes("-c"))
         return {
           ...result,

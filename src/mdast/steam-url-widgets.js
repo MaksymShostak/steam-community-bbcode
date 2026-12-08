@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { LinkifyIt } from "linkify-it";
+import { isAllowedResourceUrl } from "../security/resource-url.js";
 import { findSteamRendererDefinition } from "../steam/construct-definition.js";
 import { sourceTextPositionCursor } from "../steam/source-text-position-cursor.js";
 
@@ -67,24 +68,36 @@ function steamUrlWidgetKind(value) {
 /**
  * Split one literal source text node into native text/link nodes, retaining UTF-16 source spans.
  * Opaque regions and active link labels never call this.
+ * A recognized destination refused by resource policy stays in the text run.
  * @param {import('../steam/steam-bbcode-syntax.js').SteamTextSyntax} node
+ * @param {(sourceSpan: import('unist').Position) => void} reportUnsafeDestination
  * @returns {(import('mdast').Text | import('./steam-mdast-nodes.js').SteamLink)[]}
  */
-export function steamTextWithUrlWidgets(node) {
+export function steamTextWithUrlWidgets(node, reportUnsafeDestination) {
   /** @type {(import('mdast').Text | import('./steam-mdast-nodes.js').SteamLink)[]} */
   const children = [];
-  let cursor = 0;
+  let textStart = 0;
+  let textStartPoint = { ...node.sourceSpan.start };
   const consume = sourceTextPositionCursor(node);
   for (const match of scanner.match(node.value) ?? []) {
     const kind = steamUrlWidgetKind(match.raw);
     const definition = kind && findSteamRendererDefinition(kind);
     if (!kind || !definition) continue;
-    if (cursor < match.index) {
-      const value = node.value.slice(cursor, match.index);
-      children.push({ type: "text", value, position: consume(match.index) });
-    }
+    const allowed = isAllowedResourceUrl(match.raw, "link");
+    consume(match.index);
     const position = consume(match.lastIndex);
-    cursor = match.lastIndex;
+    if (!allowed) {
+      reportUnsafeDestination(position);
+      continue;
+    }
+    if (textStart < match.index)
+      children.push({
+        type: "text",
+        value: node.value.slice(textStart, match.index),
+        position: { start: { ...textStartPoint }, end: { ...position.start } },
+      });
+    textStart = match.lastIndex;
+    textStartPoint = position.end;
     children.push({
       type: "link",
       url: match.raw,
@@ -93,12 +106,14 @@ export function steamTextWithUrlWidgets(node) {
       data: { steamUrlWidget: { kind, constructId: definition.id } },
     });
   }
-  if (cursor < node.value.length || children.length === 0) {
-    const value = node.value.slice(cursor);
+  if (textStart < node.value.length || children.length === 0) {
     children.push({
       type: "text",
-      value,
-      position: consume(node.value.length),
+      value: node.value.slice(textStart),
+      position: {
+        start: { ...textStartPoint },
+        end: consume(node.value.length).end,
+      },
     });
   }
   return children;

@@ -45,14 +45,21 @@ function structure(value) {
   return value;
 }
 
-test("ordinary nested tags and case-insensitive pairs preserve hierarchy", () => {
-  assert.deepEqual(structure(parse("[B]bold [i]italic[/i][/B]", options)), [
+test("case-insensitive nested tags preserve hierarchy and source spelling", () => {
+  const source = "[B]bold [i]italic[/i][/b]";
+  const tree = parse(source, options);
+  assert.deepEqual(structure(tree), [
     {
-      tag: "B",
+      tag: "b",
       attrs: {},
       content: ["bold ", { tag: "i", attrs: {}, content: ["italic"] }],
     },
   ]);
+
+  const node = tree[0];
+  assert.ok(node?.start && node.end);
+  assert.equal(source.slice(node.start.from, node.start.to), "[B]");
+  assert.equal(source.slice(node.end.from, node.end.to), "[/b]");
 });
 
 test("Steam item boundaries are distinct siblings without invented closing tags", () => {

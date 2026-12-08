@@ -285,7 +285,17 @@ export function steamCommunityBbcodeToMdast(source, options = {}) {
             sourceSpan: diagnostic.sourceSpan,
           });
       }
-      const children = steamTextWithUrlWidgets(node);
+      const children = steamTextWithUrlWidgets(node, (sourceSpan) => {
+        diagnostics.push({
+          scope: "input",
+          code: "STEAM_UNSAFE_URL_PRESERVED",
+          severity: "warning",
+          fidelity: "unsupported",
+          message:
+            "The widget destination was refused and retained as literal source.",
+          sourceSpan,
+        });
+      });
       for (const child of children) {
         if (
           child.type === "link" &&

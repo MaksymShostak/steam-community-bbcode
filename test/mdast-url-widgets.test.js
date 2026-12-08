@@ -6,6 +6,8 @@ import {
   steamCommunityBbcodeToGfm,
 } from "../src/index.js";
 import { fromMarkdown } from "mdast-util-from-markdown";
+import { gfmFromMarkdown } from "mdast-util-gfm";
+import { gfm } from "micromark-extension-gfm";
 
 for (const [kind, url] of [
   ["youtube-widget", "https://www.youtube.com/watch?v=tax4e4hBBZc"],
@@ -78,6 +80,86 @@ test("opaque and linked text do not acquire nested URL widgets; deceptive hosts 
       !result.coverage.constructs.some((c) =>
         c.constructId.startsWith("steam.renderer."),
       ),
+    );
+  }
+});
+
+test("an otherwise recognized bare widget rejected by URL policy stays literal with its own span", () => {
+  const refused = "https://www.youtube.com/watch?v=fixture\\part";
+  const accepted = "https://vimeo.com/123";
+  const source = "😀 notes\r\n" + refused + "\r\n" + accepted;
+  const semantic = steamCommunityBbcodeToMdast(source);
+  const paragraph = semantic.value.children[0];
+  assert.ok(paragraph?.type === "paragraph");
+  assert.equal(paragraph.children.length, 2);
+  const [text, link] = paragraph.children;
+  assert.ok(text?.type === "text" && link?.type === "link");
+  assert.equal(text.value, "😀 notes\r\n" + refused + "\r\n");
+  assert.equal(link.url, accepted);
+  assert.deepEqual(link.position?.start, {
+    line: 3,
+    column: 1,
+    offset: 12 + refused.length,
+  });
+  assert.deepEqual(
+    semantic.coverage.constructs.map(({ constructId }) => constructId),
+    ["steam.renderer.vimeo-widget"],
+  );
+  const warnings = semantic.diagnostics.filter(
+    ({ code }) => code === "STEAM_UNSAFE_URL_PRESERVED",
+  );
+  assert.equal(warnings.length, 1);
+  const warning = warnings[0];
+  assert.ok(warning);
+  assert.equal(warning.scope, "input");
+  assert.equal(warning.fidelity, "unsupported");
+  assert.equal(warning.severity, "warning");
+  assert.equal("constructId" in warning, false);
+  assert.deepEqual(warning.sourceSpan, {
+    start: { line: 2, column: 1, offset: 10 },
+    end: { line: 2, column: refused.length + 1, offset: 10 + refused.length },
+  });
+  const converted = steamCommunityBbcodeToGfm(source);
+  assert.ok(converted.diagnostics.some(({ code }) => code === warning.code));
+  const target = fromMarkdown(converted.value, {
+    extensions: [gfm()],
+    mdastExtensions: gfmFromMarkdown().map(
+      ({ transforms: _transforms, ...syntax }) => syntax,
+    ),
+  }).children[0];
+  assert.ok(target?.type === "paragraph");
+  assert.deepEqual(
+    target.children
+      .filter((child) => child.type === "link")
+      .map(({ url }) => url),
+    [accepted],
+  );
+  assert.ok(
+    target.children.some(
+      (child) => child.type === "text" && child.value.includes(refused),
+    ),
+  );
+});
+
+test("the widget guard only diagnoses otherwise recognized matches", () => {
+  const source = "Notes https://example.org/ordinary\\path";
+  const results = [
+    source,
+    "Plain prose",
+    "[noparse]https://www.youtube.com/watch?v=fixture\\part[/noparse]",
+  ].map((text) => steamCommunityBbcodeToMdast(text));
+  for (const result of results) {
+    assert.equal(
+      result.diagnostics.some(
+        ({ code }) => code === "STEAM_UNSAFE_URL_PRESERVED",
+      ),
+      false,
+    );
+    assert.deepEqual(
+      result.coverage.constructs.filter(({ constructId }) =>
+        constructId.endsWith("-widget"),
+      ),
+      [],
     );
   }
 });

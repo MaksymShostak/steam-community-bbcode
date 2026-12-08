@@ -1,9 +1,13 @@
 # Software selection and qualification
 
+For current local requirements and exact CI selections, use [Node support and qualification](node-support.md).
+The dated selection and qualification records below retain the versions and observations from their original changes.
+
 ## Development dependency policy (8 October 2026)
 
 Registry development dependencies use `>=` ranges whose minimums are the latest stable releases at refresh time.
-Committed npm lockfiles retain the exact installed versions; setup and CI use locked installs with npm 12.2.0.
+Committed npm lockfiles retain the exact installed versions.
+CI uses the npm version in [the root manifest](../package.json) for locked installs.
 Runtime dependency declarations remain exact.
 
 The two compiler-API tooling environments retain the approved TypeScript 6 exception as `>=6.0.3 <7`: TypeDoc does not support TypeScript 7, and the primary TypeScript 7 package does not expose the compiler API consumed by type-coverage.
@@ -69,7 +73,7 @@ Seeded generated checks exercise arbitrary bounded Markdown and literal delimite
 | Component                                | Current selected/candidate version | Role and evidence                                                                                                                              |
 | ---------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | Node                                     | 24.20.0                            | Repository development LTS; package target remains Node 22/24/26.                                                                              |
-| npm                                      | 12.2.0                             | Repository-selected native package manager, invoked with npm exec.                                                                             |
+| npm                                      | [Root manifest](../package.json)   | Native package manager selected by CI.                                                                                                         |
 | TypeScript                               | 7.0.2                              | Primary strict JavaScript checker and declaration emitter; installed type consumer passed.                                                     |
 | @types/node                              | 22.20.1                            | Latest Node 22 declarations for the oldest supported runtime, as required by the plan.                                                         |
 | @types/mdast / @types/unist              | 4.0.4 / 3.0.3                      | Public declaration dependencies, installed without dev dependency hoisting.                                                                    |
@@ -390,6 +394,24 @@ None of these rejected qualification tools enter the adopted dependency graphs.
 
 Sources: [Snapper 0.11.0](https://github.com/TurtleTech-ehf/snapper/tree/v0.11.0), [PyPI distribution](https://pypi.org/project/snapper-fmt/0.11.0/), [Prettier prose wrapping](https://prettier.io/docs/options#prose-wrap), [semantic line breaks](https://sembr.org/), [mdformat-slw](https://github.com/KyleKing/mdformat-slw), and [Flowmark](https://github.com/jlevy/flowmark).
 
+## Current Markdown development tooling
+
+Markdown Quality is declared as `@hadden-industries/markdown-quality >=3.0.4` in the root development dependencies.
+The npm lock records matching optional Windows and Linux packages alongside ESLint, ESLint Markdown, and their transitive dependencies.
+`npm ci --ignore-scripts` installs the locked graph alongside the other root development tools.
+The root override selects patched KaTeX `0.19.1` for `micromark-extension-math@3.1.0`.
+[KaTeX security advisory](https://github.com/advisories/GHSA-238p-pmpm-9mq7)
+
+The ordinary commands use the package's public CLI under `authored-gfm@2` defaults.
+`format:markdown` explicitly requests writes; `check:markdown` and `inspect:markdown` are read-only.
+Use the public formatter's `--dry-run` mode directly for a preview, without combining it with the write script.
+Repository policy retains only actual ownership exclusions, and the sparse schema 2 execution profile preserves the existing 30-second ceiling.
+CI sends Markdown diagnostics directly to its logs with workflow-command parsing suspended and retains the native check exit status.
+The ordinary Markdown gate has no mandatory report-file contract; public JSON output remains available to callers that request it.
+Complete authored-scope checking remains required; selected checks, repair success and local installation do not establish hosted qualification or release acceptance.
+The isolated archive graph, its private-dependency override and the unused archive qualifier are retired.
+The following dated sections record historical choices and their original evidence; their retired paths and identities are not current installation instructions.
+
 ## Authored Markdown tooling release preimage (7 October 2026)
 
 The private `tooling/markdown` project pins the immutable Markdown Quality 1.0.3 core and both native platform archives recorded in `release.json`.
@@ -447,8 +469,8 @@ No new runtime or development npm dependency is introduced.
 Omit owlapi's immutable GitHub-release reconciliation, custom archive parsers, package-specific shards and requirement that `next` be the only distribution tag.
 The requested tag must identify the release, while other valid release channels may coexist.
 Retain one tested archive, production SBOM/audit, same-run artifact integrity, scoped publication credentials and a fresh installed public consumer.
-The source checkout's current bootstrap workflow is implementation evidence, not proof of an operational trusted-publishing configuration in this repository.
-The package remains private during qualification; public metadata, first-publication authority and the exact npm trusted-publisher binding are separate owner actions.
+At this stage, the bootstrap workflow recorded the implementation and the package was private.
+Public metadata, first-publication authority and the exact npm trusted-publisher binding required separate owner approval.
 New npm bindings can restrict direct publishing, so activation must explicitly authorize the workflow's `npm publish` operation.
 
 Sources: [owlapi source revision](https://github.com/Hadden-Industries/owlapi/tree/2ac41c94e6630ca47ce110a484ec9af3b0b1f335), [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/), [npm provenance](https://docs.npmjs.com/generating-provenance-statements/), and [download-artifact 8.0.1](https://github.com/actions/download-artifact/releases/tag/v8.0.1).

@@ -3,9 +3,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { execFileSync, spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { parseDocument, isMap, isSeq, isScalar } from "yaml";
+import {
+  projectActionVersions,
+  synchronizeActionVersions,
+} from "../scripts/project-action-versions.js";
+import {
+  projectUbuntuRunners,
+  synchronizeUbuntuRunners,
+  ubuntuRunner,
+} from "../scripts/syncUbuntuRunners.js";
 
 const source = readFileSync(
   new URL("../.github/workflows/steam-community-bbcode.yml", import.meta.url),
@@ -31,37 +41,101 @@ const release = parseDocument(
 assert.deepEqual(consumers.errors, []);
 assert.deepEqual(release.errors, []);
 
-test("consumer minimums and latest releases gate publication of the same candidate", () => {
+const nodeSetupAction = "$/.github/actions/setup-node";
+
+test("the action catalog covers workflows and composite actions", () => {
+  synchronizeActionVersions();
+  const path = "../.github/workflows/codeql.yml";
+  const codeql = readFileSync(new URL(path, import.meta.url), "utf8");
+  const stale = codeql
+    .replace(/(uses: github\/codeql-action\/[^@\s]+)@\S+ # v[\d.]+/gu, "$1@v4")
+    .replace(
+      /(uses: advanced-security\/filter-sarif)@\S+ # v[\d.]+/u,
+      "$1@v1 # v1",
+    );
+  assert.notEqual(stale, codeql);
+  assert.equal(projectActionVersions(path, stale), codeql);
+  assert.throws(
+    () =>
+      projectActionVersions(
+        path,
+        codeql.replace("advanced-security/filter-sarif", "example/unknown"),
+      ),
+    /register example\/unknown/u,
+  );
+});
+
+const referenceLanes = [
+  { file: ".github/node-versions/22", major: "22" },
+  { file: ".github/node-versions/24", major: "24" },
+  { file: ".node-version", major: "26" },
+];
+
+test("the runner policy projects every managed Steam workflow", () => {
+  synchronizeUbuntuRunners();
+  const old = ubuntuRunner === "ubuntu-24.04" ? "ubuntu-26.04" : "ubuntu-24.04";
+  const file = "steam-community-bbcode.yml";
+  const previous = projectUbuntuRunners(file, source, old);
+  assert.notEqual(previous, source);
+  assert.equal(projectUbuntuRunners(file, previous), source);
+  const commented = source + "\n# Earlier runner: ubuntu-24.04\n";
+  assert.equal(projectUbuntuRunners(file, commented), commented);
+  const extra = "\n  extra: {runs-on: [ubuntu-24.04], steps: []}\n";
+  assert.throws(
+    () => projectUbuntuRunners(file, source + extra),
+    /unmanaged Ubuntu selector/u,
+  );
+  const moved = source.replace(
+    `runs-on: ${ubuntuRunner}`,
+    "runs-on: windows-2025",
+  );
+  assert.throws(
+    () => projectUbuntuRunners(file, moved + extra),
+    /selection has no supported Ubuntu selector/u,
+  );
+});
+
+test("consumer minimums and exact references gate publication of the same candidate", () => {
   const matrix = consumers.getIn(
     ["jobs", "consumer", "strategy", "matrix", "node"],
     true,
   );
   assert.ok(isSeq(matrix));
   assert.deepEqual(matrix.toJSON(), [
-    "22.11.0",
-    "24.11.0",
-    "26.0.0",
-    "22.x",
-    "24.x",
-    "26.x",
+    { version: "22.11.0", major: "22" },
+    { version: "24.11.0", major: "24" },
+    { version: "26.0.0", major: "26" },
+    ...referenceLanes,
   ]);
+  for (const { file, major } of referenceLanes) {
+    const version = readFileSync(
+      new URL(`../${file}`, import.meta.url),
+      "utf8",
+    ).trim();
+    assert.match(version, /^\d+\.\d+\.\d+$/u);
+    assert.equal(version.split(".")[0], major);
+  }
   assert.deepEqual(sequenceValues(["jobs", "consumers", "needs"]), [
     "selection",
     "consumer-archive",
   ]);
-  assert.equal(
-    workflow.getIn(["jobs", "consumers", "with", "artifact"]),
-    "bbcode-consumer-archive",
-  );
+  const preliminaryInputs = workflow.getIn(["jobs", "consumers", "with"], true);
+  assert.ok(isMap(preliminaryInputs));
+  assert.deepEqual(preliminaryInputs.toJSON(), {
+    "artifact-id": "${{ needs.consumer-archive.outputs.artifact_id }}",
+    "tarball-sha256": "${{ needs.consumer-archive.outputs.tarball_sha256 }}",
+  });
   assert.equal(release.getIn(["jobs", "consumers", "needs"]), "candidate");
   assert.equal(
     release.getIn(["jobs", "consumers", "uses"]),
     "./.github/workflows/node-consumers.yml",
   );
-  assert.equal(
-    release.getIn(["jobs", "consumers", "with", "artifact"]),
-    "steam-community-bbcode-candidate",
-  );
+  const releaseInputs = release.getIn(["jobs", "consumers", "with"], true);
+  assert.ok(isMap(releaseInputs));
+  assert.deepEqual(releaseInputs.toJSON(), {
+    "artifact-id": "${{ needs.candidate.outputs.artifact_id }}",
+    "tarball-sha256": "${{ needs.candidate.outputs.tarball_sha256 }}",
+  });
   const gates = release.getIn(["jobs", "publish", "needs"], true);
   assert.ok(isSeq(gates));
   assert.deepEqual(gates.toJSON(), ["candidate", "consumers"]);
@@ -73,7 +147,26 @@ test("consumer minimums and latest releases gate publication of the same candida
       String(step.get("uses")).startsWith("actions/download-artifact@"),
   );
   assert.ok(isMap(download));
-  assert.equal(download.getIn(["with", "name"]), "${{ inputs.artifact }}");
+  for (const input of ["artifact-id", "tarball-sha256"]) {
+    assert.equal(
+      consumers.getIn(["on", "workflow_call", "inputs", input, "required"]),
+      true,
+    );
+  }
+  const validateIndex = steps.items.findIndex(
+    (step) =>
+      isMap(step) &&
+      step.get("name") === "Check the producing archive identity",
+  );
+  assert.ok(
+    validateIndex >= 0 && validateIndex < steps.items.indexOf(download),
+  );
+  assert.equal(download.getIn(["with", "name"]), undefined);
+  assert.equal(
+    download.getIn(["with", "artifact-ids"]),
+    "${{ inputs.artifact-id }}",
+  );
+  assert.equal(download.getIn(["with", "merge-multiple"]), true);
   assert.equal(download.getIn(["with", "digest-mismatch"]), "error");
   const check = steps.items.find(
     (step) =>
@@ -113,6 +206,7 @@ test("short checks gate mutation without tolerating failed prerequisites", () =>
   assert.deepEqual(sequenceValues(["jobs", "converter", "needs"]), [
     "selection",
     "dependency-review",
+    "markdown",
   ]);
   assert.deepEqual(sequenceValues(["jobs", "mutation", "needs"]), [
     "selection",
@@ -305,32 +399,49 @@ for (const scenario of cases) {
 }
 
 test("qualification preserves the supported runtime matrix and unprivileged actions", () => {
-  const declarationLanes = workflow.getIn(
-    ["jobs", "converter", "strategy", "matrix", "include"],
-    true,
-  );
-  assert.ok(isSeq(declarationLanes));
-  assert.deepEqual(declarationLanes.toJSON(), [
-    { node: "22.22.2", nodeTypes: "22" },
-    { node: "24.15.0", nodeTypes: "24" },
-    { node: "26.11.1", nodeTypes: "26" },
-    { node: "22.x", nodeTypes: "22" },
-    { node: "24.x", nodeTypes: "24" },
-    { node: "26.x", nodeTypes: "26" },
-  ]);
   assert.deepEqual(
     sequenceValues(["jobs", "converter", "strategy", "matrix", "os"]),
-    ["ubuntu-latest", "windows-latest"],
+    [ubuntuRunner, "windows-latest"],
   );
-  assert.deepEqual(
-    sequenceValues(["jobs", "converter", "strategy", "matrix", "node"]),
-    ["22.22.2", "24.15.0", "26.11.1", "22.x", "24.x", "26.x"],
+  const lanes = workflow.getIn(
+    ["jobs", "converter", "strategy", "matrix", "node"],
+    true,
   );
+  assert.ok(isSeq(lanes));
+  assert.deepEqual(lanes.toJSON(), [
+    { version: "22.22.2", major: "22" },
+    { version: "24.15.0", major: "24" },
+    { version: "26.11.1", major: "26" },
+    ...referenceLanes,
+  ]);
   assert.equal(workflow.getIn(["permissions", "contents"]), "read");
   assert.doesNotMatch(
     source,
     /id-token:|secrets\.|pull_request_target|continue-on-error:/u,
   );
+  const nodeSetup = parseDocument(
+    readFileSync(
+      new URL("../.github/actions/setup-node/action.yml", import.meta.url),
+      "utf8",
+    ),
+  );
+  assert.deepEqual(nodeSetup.errors, []);
+  assert.equal(nodeSetup.getIn(["runs", "using"]), "composite");
+  const nodeSteps = nodeSetup.getIn(["runs", "steps"], true);
+  assert.ok(isSeq(nodeSteps));
+  assert.equal(nodeSteps.items.length, 1);
+  assert.match(
+    String(nodeSetup.getIn(["runs", "steps", 0, "uses"])),
+    /^actions\/setup-node@[a-f0-9]{40}$/u,
+  );
+  const nodeInputs = nodeSetup.getIn(["runs", "steps", 0, "with"], true);
+  assert.ok(isMap(nodeInputs));
+  assert.deepEqual(nodeInputs.toJSON(), {
+    "node-version": "${{ inputs.node-version }}",
+    "node-version-file": "${{ inputs.node-version-file }}",
+    "registry-url": "${{ inputs.registry-url }}",
+    "package-manager-cache": false,
+  });
   const jobs = workflow.get("jobs", true);
   assert.ok(isMap(jobs));
   for (const pair of jobs.items) {
@@ -347,7 +458,11 @@ test("qualification preserves the supported runtime matrix and unprivileged acti
       const action = step.get("uses");
       if (action === undefined) continue;
       assert.ok(typeof action === "string");
-      assert.match(action, /@[a-f0-9]{40}$/u);
+      if (
+        action !== "./.github/actions/setup-npm" &&
+        action !== nodeSetupAction
+      )
+        assert.match(action, /@[a-f0-9]{40}$/u);
       if (action.startsWith("actions/checkout@"))
         assert.equal(step.getIn(["with", "persist-credentials"]), false);
     }
@@ -379,9 +494,12 @@ test("standalone qualification runs root checks and native bootstrap for every d
   );
   assert.ok(isMap(bootstrap));
   assert.equal(bootstrap.get("if"), undefined);
-  assert.equal(
-    bootstrap.get("run"),
-    "npm exec --yes --package=npm@12.2.0 -- npm run set-up:development -- --product-only",
+  assert.equal(bootstrap.get("run"), "npm run set-up:development");
+  const npmSetupIndex = steps.items.findIndex(
+    (step) => isMap(step) && step.get("uses") === "./.github/actions/setup-npm",
+  );
+  assert.ok(
+    npmSetupIndex >= 0 && npmSetupIndex < steps.items.indexOf(bootstrap),
   );
   const check = steps.items.find(
     (step) =>
@@ -390,9 +508,16 @@ test("standalone qualification runs root checks and native bootstrap for every d
   );
   assert.ok(isMap(check));
   assert.equal(check.get("if"), undefined);
+  assert.equal(check.get("run"), "npm run check:product");
+  const report = steps.items.find(
+    (step) =>
+      isMap(step) && step.get("name") === "Report converter qualification",
+  );
+  assert.ok(isMap(report));
+  assert.equal(report.get("shell"), "bash");
   assert.equal(
-    check.get("run"),
-    "npm exec --yes --package=npm@12.2.0 -- npm run check:product",
+    report.get("run"),
+    "npm run generate:ci-evidence -- --mode converter",
   );
 });
 
@@ -428,7 +553,7 @@ test("dependency review is PR-only while the job remains an unconditional prereq
 test("dedicated full Markdown controls gate qualification and the compatible release candidate", () => {
   assert.deepEqual(
     sequenceValues(["jobs", "markdown", "strategy", "matrix", "os"]),
-    ["ubuntu-24.04", "windows-2025"],
+    [ubuntuRunner, "windows-2025"],
   );
   const steps = workflow.getIn(["jobs", "markdown", "steps"], true);
   assert.ok(isSeq(steps));
@@ -436,52 +561,156 @@ test("dedicated full Markdown controls gate qualification and the compatible rel
     assert.ok(isMap(step));
     return String(step.get("run") ?? "");
   });
-  for (const script of [
-    "install:markdown",
-    "test:markdown",
-    "test:markdown:qualification",
-    "check:markdown",
-  ])
-    assert.ok(
-      runs.some(
-        (run) =>
-          run.endsWith(`npm run ${script}`) ||
-          run.includes(`npm run ${script}\n`),
-      ),
-      script,
-    );
+  assert.ok(runs.includes("npm run test:markdown"));
+  assert.doesNotMatch(runs.join("\n"), /\bpython(?:3)?\b|\.venv/u);
+  assert.ok(
+    !steps.items.some(
+      (step) =>
+        isMap(step) &&
+        String(step.get("uses")).startsWith("actions/setup-python@"),
+    ),
+  );
   const node = steps.items.find(
-    (step) =>
-      isMap(step) && String(step.get("uses")).startsWith("actions/setup-node@"),
+    (step) => isMap(step) && step.get("uses") === nodeSetupAction,
   );
   assert.ok(isMap(node));
-  assert.equal(node.getIn(["with", "node-version"]), "24.21.0");
+  assert.equal(node.getIn(["with", "node-version-file"]), ".node-version");
   const releaseSteps = release.getIn(["jobs", "candidate", "steps"], true);
   assert.ok(isSeq(releaseSteps));
   const releaseNode = releaseSteps.items.find(
-    (step) =>
-      isMap(step) && String(step.get("uses")).startsWith("actions/setup-node@"),
+    (step) => isMap(step) && step.get("uses") === nodeSetupAction,
   );
   assert.ok(isMap(releaseNode));
-  assert.equal(String(releaseNode.getIn(["with", "node-version"])), "24.21.0");
-  assert.ok(
-    releaseSteps.items.some(
-      (step) =>
-        isMap(step) &&
-        String(step.get("run")).includes("npm run install:markdown"),
-    ),
+  assert.equal(
+    releaseNode.getIn(["with", "node-version-file"]),
+    ".node-version",
   );
   assert.doesNotMatch(
     source + String(release),
-    /tooling\/prose|qualify:prose|docs:format/u,
+    /install:markdown|test:markdown:qualification|tooling\/markdown|tooling\/prose|qualify:prose|docs:format/u,
   );
 });
 
-test("every Python CI lane provisions from the sole repository target", () => {
+for (const [document, job] of /** @type {const} */ ([
+  [workflow, "markdown"],
+  [release, "candidate"],
+])) {
+  test(`full Markdown logs follow installation and precede consumers in ${job}`, () => {
+    const steps = document.getIn(["jobs", job, "steps"], true);
+    assert.ok(isSeq(steps));
+    const runs = steps.items.map((step) => {
+      assert.ok(isMap(step));
+      return String(step.get("run") ?? "");
+    });
+    const install = runs.findIndex((run) =>
+      run.includes("npm ci --ignore-scripts"),
+    );
+    const check = runs.findIndex((run) => run.includes("check:markdown"));
+    assert.ok(install >= 0 && check > install);
+    const checking = steps.items[check];
+    const checkingRun = runs[check];
+    assert.ok(isMap(checking));
+    assert.ok(checkingRun);
+    assert.equal(checking.get("shell"), "bash");
+    assert.equal(checking.get("if"), undefined);
+    assert.equal(checking.get("continue-on-error"), undefined);
+    assert.equal(
+      checkingRun.trim().split("\n").at(-1),
+      "npm run --silent check:markdown 2>&1",
+    );
+    assert.doesNotMatch(runs.join("\n"), /artifacts\/prose|--mode markdown/u);
+    if (job === "markdown") {
+      const integration = runs.indexOf("npm run test:markdown");
+      assert.ok(integration > check);
+    } else {
+      const product = runs.indexOf("npm run check:product");
+      const pack = runs.findIndex((run) =>
+        run.includes("npm run pack:release"),
+      );
+      assert.ok(product > check && pack > product);
+      const reporting = runs.findIndex((run) =>
+        run.includes("generate:ci-evidence"),
+      );
+      assert.ok(reporting > pack);
+    }
+  });
+
+  test(`actual Bash Markdown logging restores commands and preserves native status in ${job}`, (t) => {
+    const steps = document.getIn(["jobs", job, "steps"], true);
+    assert.ok(isSeq(steps));
+    const step = steps.items.find(
+      (entry) =>
+        isMap(entry) && String(entry.get("run")).includes("check:markdown"),
+    );
+    assert.ok(isMap(step));
+    const command = step.get("run");
+    assert.ok(typeof command === "string");
+    for (const status of [0, 1, 2]) {
+      const directory = mkdtempSync(join(tmpdir(), "bbcode Markdown logging "));
+      t.after(() => rmSync(directory, { recursive: true, force: true }));
+      /** @type {import("node:child_process").SpawnSyncReturns<string>} */
+      const result = spawnSync(
+        bash,
+        [
+          "--noprofile",
+          "--norc",
+          "-eo",
+          "pipefail",
+          "-c",
+          `npm() { test "$*" = 'run --silent check:markdown' || return 91; printf 'native stdout\\n'; printf '::warning::literal native diagnostic\\n' >&2; return ${status}; }\n${command}`,
+        ],
+        { cwd: directory, encoding: "utf8", windowsHide: true },
+      );
+      assert.equal(result.error, undefined);
+      assert.equal(result.status, status, result.stdout + result.stderr);
+      assert.equal(result.stderr, "");
+      const lines = result.stdout.trim().split("\n");
+      const token = /^::stop-commands::([a-f0-9]{64})$/u.exec(
+        lines[0] ?? "",
+      )?.[1];
+      assert.ok(token);
+      assert.deepEqual(lines.slice(1, 3), [
+        "native stdout",
+        "::warning::literal native diagnostic",
+      ]);
+      assert.equal(lines.at(-1), `::${token}::`);
+    }
+  });
+}
+
+test("CI lanes that bypass development setup acquire pinned jq before Bash tests", () => {
+  /** @type {Array<[typeof workflow | typeof release, string, string]>} */
+  const lanes = [
+    [workflow, "mutation", "Qualify mutation sensitivity"],
+    [release, "candidate", "Run the existing converter qualification"],
+  ];
+  for (const [document, job, consumer] of lanes) {
+    const steps = document.getIn(["jobs", job, "steps"], true);
+    assert.ok(isSeq(steps));
+    const jq = steps.items.findIndex(
+      (step) =>
+        isMap(step) && step.get("run") === "node scripts/repository-jq.js",
+    );
+    const install = steps.items.findIndex(
+      (step) => isMap(step) && String(step.get("run")).includes("npm ci"),
+    );
+    const tests = steps.items.findIndex(
+      (step) => isMap(step) && step.get("name") === consumer,
+    );
+    assert.ok(install >= 0 && jq > install && tests > jq);
+    const step = steps.items[jq];
+    assert.ok(isMap(step));
+    assert.equal(
+      step.get("if"),
+      job === "mutation" ? "${{ matrix.profile == 'library' }}" : undefined,
+    );
+  }
+});
+
+test("actual Python consumers provision from the sole repository target", () => {
   /** @type {Array<[typeof workflow | typeof release, string]>} */
   const lanes = [
     [workflow, "converter"],
-    [workflow, "markdown"],
     [release, "candidate"],
   ];
   for (const [document, job] of lanes) {
@@ -490,23 +719,23 @@ test("every Python CI lane provisions from the sole repository target", () => {
     const provision = steps.items.find(
       (step) =>
         isMap(step) &&
-        String(step.get("uses")).startsWith("astral-sh/setup-uv@"),
+        String(step.get("uses")).startsWith("actions/setup-python@"),
     );
     assert.ok(isMap(provision));
-    assert.equal(
-      provision.get("uses"),
-      "astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884",
-    );
     const inputs = provision.getIn(["with"], true);
     assert.ok(isMap(inputs));
     assert.deepEqual(inputs.toJSON(), {
-      version: "0.13.0",
-      "activate-environment": true,
-      "venv-path": "${{ runner.temp }}/python",
-      "no-project": true,
-      "enable-cache": false,
+      "python-version-file": ".python-version",
     });
-    // With no override, uv discovers the root .python-version after checkout.
+    const environment = steps.items[steps.items.indexOf(provision) + 1];
+    assert.ok(isMap(environment));
+    assert.equal(environment.get("shell"), "bash");
+    const activation = String(environment.get("run"));
+    assert.match(activation, /python -m venv "\$RUNNER_TEMP\/python"/u);
+    assert.match(activation, /VIRTUAL_ENV=\$RUNNER_TEMP\/python.*GITHUB_ENV/u);
+    assert.match(activation, /\$RUNNER_TEMP\/python\/Scripts.*GITHUB_PATH/u);
+    assert.match(activation, /\$RUNNER_TEMP\/python\/bin.*GITHUB_PATH/u);
+    // The native action reads the sole root declaration after checkout.
     const checkout = steps.items.findIndex(
       (step) =>
         isMap(step) && String(step.get("uses")).startsWith("actions/checkout@"),

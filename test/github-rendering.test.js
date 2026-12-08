@@ -10,6 +10,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -27,8 +28,8 @@ const flowWhitespace = readFileSync(
   "utf8",
 );
 
-/** @param {string | undefined} scenario @param {string[]} responses */
-function runProbe(scenario, responses) {
+/** @param {string | undefined} scenario @param {string[]} responses @param {boolean} [report] */
+function runProbe(scenario, responses, report = false) {
   const artifacts = join(packageDirectory, "artifacts");
   mkdirSync(artifacts, { recursive: true });
   const sandbox = mkdtempSync(join(artifacts, "renderer-contract-"));
@@ -59,7 +60,8 @@ function runProbe(scenario, responses) {
     `;
     const transport = join(sandbox, "mock-renderer-fetch.mjs");
     writeFileSync(transport, program, "utf8");
-    return spawnSync(
+    const stepOutput = join(sandbox, "github-output.txt");
+    const result = spawnSync(
       process.execPath,
       [
         "--import",
@@ -70,12 +72,70 @@ function runProbe(scenario, responses) {
       ],
       {
         cwd: sandbox,
+        env: {
+          ...process.env,
+          GITHUB_STEP_SUMMARY: join(sandbox, "github-summary.md"),
+          GITHUB_OUTPUT: stepOutput,
+        },
         encoding: "utf8",
         timeout: 10_000,
         maxBuffer: 1024 * 1024,
         windowsHide: true,
       },
     );
+    if (report) {
+      assert.equal(result.status, 0, result.stderr);
+      const handoff = readFileSync(stepOutput, "utf8").trim();
+      assert.match(handoff, /^evidence-directory=/u);
+      const directory = handoff.slice("evidence-directory=".length);
+      // Copy only the reporter's tooling to a directory outside the dependency
+      // tree. It must be usable even when a job never installed the converter.
+      const reporterDirectory = mkdtempSync(
+        join(tmpdir(), "bbcode-renderer-reporter-"),
+      );
+      try {
+        cpSync(join(sandbox, "scripts"), join(reporterDirectory, "scripts"), {
+          recursive: true,
+        });
+        const reported = spawnSync(
+          process.execPath,
+          [
+            join(reporterDirectory, "scripts", "report-ci-evidence.js"),
+            "--mode",
+            "renderer",
+            "--renderer-directory",
+            directory,
+            "--scenario",
+            scenario ?? "all",
+          ],
+          {
+            cwd: sandbox,
+            env: {
+              ...process.env,
+              EVIDENCE_OUTCOME: "success",
+              GITHUB_STEP_SUMMARY: join(sandbox, "github-summary.md"),
+            },
+            encoding: "utf8",
+            timeout: 10000,
+            windowsHide: true,
+          },
+        );
+        assert.equal(reported.error, undefined);
+        assert.equal(reported.status, 0, reported.stdout + reported.stderr);
+        assert.match(
+          reported.stdout,
+          /"scenario": "presentation",\s*"role": "primary"/u,
+        );
+        if (!scenario)
+          assert.match(
+            reported.stdout,
+            /"scenario": "flow-whitespace",\s*"role": "reference"/u,
+          );
+      } finally {
+        rmSync(reporterDirectory, { recursive: true });
+      }
+    }
+    return result;
   } finally {
     assert.equal(
       dirname(sandbox),
@@ -87,20 +147,21 @@ function runProbe(scenario, responses) {
 }
 
 test("default renderer qualification verifies all three independent scenarios", () => {
-  const result = runProbe(undefined, [
-    presentation,
-    literalAutolinks,
-    flowWhitespace,
-    flowWhitespace,
-  ]);
+  const result = runProbe(
+    undefined,
+    [presentation, literalAutolinks, flowWhitespace, flowWhitespace],
+    true,
+  );
   assert.equal(result.error, undefined);
   assert.equal(result.status, 0, result.stderr);
 });
 
 test("presentation qualification permits transport line endings and trailing newlines", () => {
-  const result = runProbe("presentation", [
-    presentation.replaceAll("\n", "\r\n") + "\r\n",
-  ]);
+  const result = runProbe(
+    "presentation",
+    [presentation.replaceAll("\n", "\r\n") + "\r\n"],
+    true,
+  );
   assert.equal(result.error, undefined);
   assert.equal(result.status, 0, result.stderr);
 });

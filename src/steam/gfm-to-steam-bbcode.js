@@ -3,7 +3,7 @@ import { steamRegistryVersion } from "./construct-registry.js";
 import { fromMarkdown } from "mdast-util-from-markdown";
 import { gfmFromMarkdown } from "mdast-util-gfm";
 import { gfm } from "micromark-extension-gfm";
-import { encodeSteamLiteral } from "./encode-steam-literal.js";
+import { emitSteamLiteral } from "./encode-steam-literal.js";
 import { isAllowedResourceUrl } from "../security/resource-url.js";
 import { Buffer } from "node:buffer";
 import { resolveGfmConversionResourceLimits } from "../security/gfm-resource-limits.js";
@@ -13,6 +13,7 @@ import { resolveGfmConversionResourceLimits } from "../security/gfm-resource-lim
 /**
  * Convert a documented subset of GFM into Steam Community BBCode.
  * Unsupported source semantics are reported separately from forward coverage.
+ * Charge the output budget as Steam text is emitted and return no partial result.
  * This pure function does not read files, fetch URLs or render arbitrary HTML.
  * @param {string} source
  * @param {GfmToSteamBbcodeOptions} [options]
@@ -85,6 +86,22 @@ export function gfmToSteamCommunityBbcode(source, options = {}) {
   const unsupportedSourceNodes = [];
   /** @type {import('../diagnostics/conversion-result.js').GfmNodeConversionOutcome[]} */
   const sourceNodes = [];
+  /** @type {string[]} */
+  const output = [];
+  const outputLimitExceeded = Symbol("outputLimitExceeded");
+  let remainingBytes = limits.maxOutputBytes;
+
+  /**
+   * Text fragments are intact runs separated by ASCII markup. Each boundary
+   * preserves the UTF-8 byte count even for strings containing surrogates.
+   * @param {string} fragment
+   */
+  function append(fragment) {
+    const bytes = Buffer.byteLength(fragment, "utf8");
+    if (bytes > remainingBytes) throw outputLimitExceeded;
+    remainingBytes -= bytes;
+    output.push(fragment);
+  }
 
   /** @param {import('mdast').Nodes} node @param {import('../diagnostics/conversion-result.js').ConversionFidelity} fidelity */
   function record(node, fidelity) {
@@ -95,8 +112,13 @@ export function gfmToSteamCommunityBbcode(source, options = {}) {
     });
   }
 
-  /** @param {import('mdast').Nodes} node @returns {string} */
+  /** @param {import('mdast').Nodes} node */
   function preserve(node) {
+    const start = node.position?.start.offset;
+    const end = node.position?.end.offset;
+    if (start === undefined || end === undefined)
+      throw new Error("Native GFM syntax node is missing source offsets.");
+    emitSteamLiteral(source.slice(start, end), append);
     unsupportedSourceNodes.push({
       scope: "gfm-node",
       nodeType: node.type,
@@ -111,31 +133,43 @@ export function gfmToSteamCommunityBbcode(source, options = {}) {
       const current = pending.pop();
       if (!current) break;
       record(current, "unsupported");
-      if ("children" in current) pending.push(...current.children);
+      if ("children" in current) {
+        for (const child of current.children) pending.push(child);
+      }
     }
-    const start = node.position?.start.offset;
-    const end = node.position?.end.offset;
-    if (start === undefined || end === undefined)
-      throw new Error("Native GFM syntax node is missing source offsets.");
-    return encodeSteamLiteral(source.slice(start, end));
   }
 
-  /** @param {import('mdast').Nodes} node @returns {string} */
-  function renderNode(node) {
+  /** @param {readonly import('mdast').Nodes[]} children @param {string} separator */
+  function renderChildren(children, separator = "") {
+    for (const [index, child] of children.entries()) {
+      if (index > 0 && separator) append(separator);
+      render(child);
+    }
+  }
+
+  /** @param {string} tag @param {readonly import('mdast').Nodes[]} children @param {string} separator */
+  function renderContainer(tag, children, separator = "") {
+    append(`[${tag}]`);
+    renderChildren(children, separator);
+    append(`[/${tag}]`);
+  }
+
+  /** @param {import('mdast').Nodes} node */
+  function render(node) {
     switch (node.type) {
       case "root":
         record(node, "equivalent");
-        return node.children.map(render).join("\n\n");
+        return renderChildren(node.children, "\n\n");
       case "paragraph":
         record(node, "equivalent");
-        return node.children.map(render).join("");
+        return renderChildren(node.children);
       case "text":
         record(node, "equivalent");
-        return encodeSteamLiteral(node.value);
+        return emitSteamLiteral(node.value, append);
       case "heading": {
         if (node.depth > 3) return preserve(node);
         record(node, "equivalent");
-        return `[h${node.depth}]${node.children.map(render).join("")}[/h${node.depth}]`;
+        return renderContainer(`h${node.depth}`, node.children);
       }
       case "strong":
       case "emphasis":
@@ -147,14 +181,14 @@ export function gfmToSteamCommunityBbcode(source, options = {}) {
             : node.type === "emphasis"
               ? "i"
               : "strike";
-        return `[${tag}]${node.children.map(render).join("")}[/${tag}]`;
+        return renderContainer(tag, node.children);
       }
       case "blockquote":
         record(node, "equivalent");
-        return `[quote]${node.children.map(render).join("\n\n")}[/quote]`;
+        return renderContainer("quote", node.children, "\n\n");
       case "thematicBreak":
         record(node, "equivalent");
-        return "[hr][/hr]";
+        return append("[hr][/hr]");
       case "list": {
         if (
           (node.ordered && node.start != null && node.start !== 1) ||
@@ -163,16 +197,19 @@ export function gfmToSteamCommunityBbcode(source, options = {}) {
           return preserve(node);
         record(node, "equivalent");
         const tag = node.ordered ? "olist" : "list";
-        return `[${tag}]${node.children.map(render).join("")}[/${tag}]`;
+        return renderContainer(tag, node.children);
       }
       case "listItem":
         record(node, "equivalent");
-        return "[*]" + node.children.map(render).join("\n\n");
+        append("[*]");
+        return renderChildren(node.children, "\n\n");
       case "code":
         if (node.lang || node.meta || /\[\/code\s*\]/iu.test(node.value))
           return preserve(node);
         record(node, "equivalent");
-        return `[code]${node.value}[/code]`;
+        append("[code]");
+        append(node.value);
+        return append("[/code]");
       case "link":
       case "image": {
         // Destinations requiring Steam delimiter escaping have no qualified
@@ -189,9 +226,16 @@ export function gfmToSteamCommunityBbcode(source, options = {}) {
         )
           return preserve(node);
         record(node, "equivalent");
-        return node.type === "link"
-          ? `[url="${node.url}"]${node.children.map(render).join("")}[/url]`
-          : `[img]${node.url}[/img]`;
+        if (node.type === "link") {
+          append('[url="');
+          append(node.url);
+          append('"]');
+          renderChildren(node.children);
+          return append("[/url]");
+        }
+        append("[img]");
+        append(node.url);
+        return append("[/img]");
       }
       case "table":
         if (
@@ -202,49 +246,31 @@ export function gfmToSteamCommunityBbcode(source, options = {}) {
         )
           return preserve(node);
         record(node, "equivalent");
-        return (
-          "[table]" +
-          node.children
-            .map((row, index) => {
-              record(row, "equivalent");
-              const tag = index === 0 ? "th" : "td";
-              return (
-                "[tr]" +
-                row.children
-                  .map((cell) => {
-                    record(cell, "equivalent");
-                    return `[${tag}]${cell.children.map(render).join("")}[/${tag}]`;
-                  })
-                  .join("") +
-                "[/tr]"
-              );
-            })
-            .join("") +
-          "[/table]"
-        );
+        append("[table]");
+        for (const [index, row] of node.children.entries()) {
+          record(row, "equivalent");
+          const tag = index === 0 ? "th" : "td";
+          append("[tr]");
+          for (const cell of row.children) {
+            record(cell, "equivalent");
+            renderContainer(tag, cell.children);
+          }
+          append("[/tr]");
+        }
+        return append("[/table]");
       default:
         return preserve(node);
     }
   }
-  const outputLimitExceeded = Symbol("outputLimitExceeded");
-  /** @param {import('mdast').Nodes} node @returns {string} */
-  function render(node) {
-    const value = renderNode(node);
-    if (Buffer.byteLength(value, "utf8") > limits.maxOutputBytes)
-      throw outputLimitExceeded;
-    return value;
-  }
-  /** @type {string} */
-  let value;
   try {
-    value = render(tree);
+    render(tree);
   } catch (error) {
     if (error === outputLimitExceeded)
       return failure("GFM_MAX_OUTPUT_BYTES_EXCEEDED");
     throw error;
   }
   return {
-    value,
+    value: output.join(""),
     diagnostics: unsupportedSourceNodes,
     unsupportedSourceNodes,
     coverage: {

@@ -2,20 +2,30 @@ name: Node consumer compatibility
 on:
   workflow_call:
     inputs:
-      artifact:
-        description: Artifact containing the single archive to qualify
+      artifact-id:
+        description: Same-run upload ID of the producer's artifact
+        required: true
+        type: string
+      tarball-sha256:
+        description: Producer SHA-256 of the single npm tarball
         required: true
         type: string
 permissions:
   contents: read
 jobs:
   consumer:
-    name: Consumer / ${{ matrix.os }} / Node ${{ matrix.node }}
+    name: Consumer / ${{ matrix.os }} / Node ${{ matrix.node.version || format('{0} reference', matrix.node.major) }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
-        node: [22.11.0, 24.11.0, 26.0.0, 22.x, 24.x, 26.x]
+        os: [ubuntu-26.04, windows-latest]
+        node:
+          - { version: "22.11.0", major: "22" }
+          - { version: "24.11.0", major: "24" }
+          - { version: "26.0.0", major: "26" }
+          - { file: .github/node-versions/22, major: "22" }
+          - { file: .github/node-versions/24, major: "24" }
+          - { file: .node-version, major: "26" }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     defaults:
@@ -26,41 +36,55 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: $/.github/actions/setup-node
         with:
-          node-version: ${{ matrix.node }}
-          check-latest: true
-          package-manager-cache: false
+          node-version: ${{ matrix.node.version }}
+          node-version-file: ${{ matrix.node.file }}
       - name: Retain the consumer executable path
         id: runtime
         run: node --input-type=module -e "import {appendFileSync} from 'node:fs'; appendFileSync(process.env.GITHUB_OUTPUT, 'path=' + process.execPath + '\nmajor=' + process.versions.node.split('.')[0] + '\n');"
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: $/.github/actions/setup-node
         with:
           node-version-file: .node-version
-          package-manager-cache: false
+      - uses: ./.github/actions/setup-npm
       - name: Install locked qualification tools on the development runtime
         env:
           NODE_TYPES_MAJOR: ${{ steps.runtime.outputs.major }}
         run: |
-          npm exec --yes --package=npm@12.2.0 -- npm ci --ignore-scripts
-          npm exec --yes --package=npm@12.2.0 -- npm --prefix "tooling/node-types/$NODE_TYPES_MAJOR" ci --ignore-scripts
+          npm ci --ignore-scripts
+          npm --prefix "tooling/node-types/$NODE_TYPES_MAJOR" ci --ignore-scripts
+      - name: Check the producing archive identity
+        env:
+          CANDIDATE_ARTIFACT_ID: ${{ inputs.artifact-id }}
+          EXPECTED_TARBALL_SHA256: ${{ inputs.tarball-sha256 }}
+        run: |
+          set -euo pipefail
+          [[ "$CANDIDATE_ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]
+          [[ "$EXPECTED_TARBALL_SHA256" =~ ^[0-9a-f]{64}$ ]]
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: ${{ inputs.artifact }}
+          artifact-ids: ${{ inputs.artifact-id }}
           path: artifacts/consumer-candidate
+          merge-multiple: true
           digest-mismatch: error
       - name: Check the retained package on the consumer runtime
         env:
           CONSUMER_NODE: ${{ steps.runtime.outputs.path }}
           NODE_TYPES_MAJOR: ${{ steps.runtime.outputs.major }}
+          EXPECTED_TARBALL_SHA256: ${{ inputs.tarball-sha256 }}
         run: |
-          archives=(artifacts/consumer-candidate/steam-community-bbcode-*.tgz)
+          set -euo pipefail
+          shopt -s nullglob
+          archives=(artifacts/consumer-candidate/*.tgz)
           test "${#archives[@]}" -eq 1
-          test -f "${archives[0]}"
-          npm exec --yes --package=npm@12.2.0 -- npm run test:package -- --archive "${archives[0]}" --runtime "$CONSUMER_NODE" --node-types "$NODE_TYPES_MAJOR" --output artifacts/consumer-qualification 2>&1 | tee consumer-qualification.log
+          archive="${archives[0]}"
+          [[ "${archive##*/}" =~ ^steam-community-bbcode-[A-Za-z0-9.+-]+\.tgz$ && -f "$archive" && ! -L "$archive" ]]
+          test "$(realpath --relative-to=. -- "$archive")" = "$archive"
+          printf '%s  %s\n' "$EXPECTED_TARBALL_SHA256" "$archive" | sha256sum --check --strict
+          npm run test:package -- --archive "$archive" --runtime "$CONSUMER_NODE" --node-types "$NODE_TYPES_MAJOR" --output artifacts/consumer-qualification 2>&1 | tee consumer-qualification.log
       - name: Report exact environment, archive identity and consumer results
         if: ${{ !cancelled() }}
         env:
           EVIDENCE_OUTCOME: ${{ job.status }}
-          EVIDENCE_LANE: ${{ matrix.os }} / Node ${{ matrix.node }}
+          EVIDENCE_LANE: ${{ matrix.os }} / Node ${{ matrix.node.version || format('{0} reference', matrix.node.major) }}
         run: npm run generate:ci-evidence -- --mode consumer

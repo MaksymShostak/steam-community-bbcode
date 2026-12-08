@@ -105,6 +105,22 @@ test("CLI bounds UTF-8 input bytes before conversion and rejects malformed encod
   assert.match(invalid.stderr, /encod/iu);
 });
 
+test("CLI retains literal output when strict fidelity rejects a bare widget destination", () => {
+  const source = "See https://www.youtube.com/watch?v=fixture\\part";
+  const ordinary = cli(["to-gfm"], source);
+  const strict = cli(["to-gfm", "--fail-on=unsupported"], source);
+  assert.equal(ordinary.status, 0);
+  assert.equal(strict.status, 1);
+  assert.equal(strict.stdout, ordinary.stdout);
+  assert.ok(strict.stdout.length);
+  assert.equal(strict.stderr, ordinary.stderr);
+  assert.match(ordinary.stderr, /STEAM_UNSAFE_URL_PRESERVED/u);
+  assert.doesNotMatch(
+    cli(["to-gfm"], "See https://example.org/ordinary\\path").stderr,
+    /STEAM_UNSAFE_URL_PRESERVED/u,
+  );
+});
+
 test("CLI emits the shipped conformance report and selected forward profile", () => {
   const coverage = cli(["coverage", "--format=json"]);
   assert.equal(coverage.status, 0);

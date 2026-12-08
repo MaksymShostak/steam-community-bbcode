@@ -15,7 +15,6 @@
   "ignorePatterns": [
     "/artifacts",
     "/comparison",
-    "/tooling",
     "/types",
     "**/tsconfig*.json"
   ],

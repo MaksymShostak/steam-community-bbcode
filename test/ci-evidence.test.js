@@ -1,23 +1,68 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { once } from "node:events";
 import test from "node:test";
 import {
+  copyFileSync,
+  existsSync,
   mkdtempSync,
   mkdirSync,
   readFileSync,
+  renameSync,
   writeFileSync,
   rmSync,
   symlinkSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { spawnSync } from "node:child_process";
+import { fork, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 import {
   collectEvidence,
   reportEvidence,
 } from "../scripts/report-ci-evidence.js";
+
+test("fixture CLI probes leave inherited Actions report files unchanged", () => {
+  const root = mkdtempSync(join(tmpdir(), "bbcode-runner-isolation-"));
+  try {
+    const summary = join(root, "runner-summary.md");
+    const output = join(root, "runner-output.txt");
+    writeFileSync(summary, "real runner summary\n");
+    writeFileSync(output, "real runner output\n");
+    const result = spawnSync(
+      process.execPath,
+      [
+        "--test",
+        "--test-reporter=tap",
+        "--test-name-pattern",
+        "^(default renderer qualification verifies all three independent scenarios|available diagnostics survive invalid siblings and missing records are explicit for failed producers)$",
+        fileURLToPath(new URL("./ci-evidence.test.js", import.meta.url)),
+        fileURLToPath(new URL("./github-rendering.test.js", import.meta.url)),
+      ],
+      {
+        cwd: fileURLToPath(new URL("../", import.meta.url)),
+        env: {
+          ...process.env,
+          NODE_TEST_CONTEXT: undefined,
+          GITHUB_STEP_SUMMARY: summary,
+          GITHUB_OUTPUT: output,
+        },
+        encoding: "utf8",
+        timeout: 30_000,
+        windowsHide: true,
+      },
+    );
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.match(result.stdout, /^ok \d+ - default renderer qualification/mu);
+    assert.match(result.stdout, /^ok \d+ - available diagnostics survive/mu);
+    assert.equal(readFileSync(summary, "utf8"), "real runner summary\n");
+    assert.equal(readFileSync(output, "utf8"), "real runner output\n");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
 
 test("hostile diagnostic text stays data, full logs survive summary limits and commands resume after errors", () => {
   const hostile =
@@ -123,13 +168,21 @@ test("report collection uses exact native outputs and exposes absent or redirect
   const outside = mkdtempSync(join(tmpdir(), "bbcode-outside-"));
   try {
     assert.throws(
-      () => collectEvidence({ root, mode: "markdown" }),
+      () => collectEvidence({ root, mode: "consumer" }),
       /unavailable/u,
     );
-    mkdirSync(join(root, "artifacts/prose"), { recursive: true });
-    writeFileSync(join(root, "artifacts/prose/check.json"), "{partial failure");
-    writeFileSync(join(root, "artifacts/prose/check.stderr"), "native failure");
-    const markdown = collectEvidence({ root, mode: "markdown" });
+    mkdirSync(join(root, "artifacts/consumer-qualification"), {
+      recursive: true,
+    });
+    writeFileSync(
+      join(root, "artifacts/consumer-qualification/check.json"),
+      "{partial failure",
+    );
+    writeFileSync(
+      join(root, "artifacts/consumer-qualification/check.stderr"),
+      "native failure",
+    );
+    const markdown = collectEvidence({ root, mode: "consumer" });
     assert.equal(markdown.length, 2);
     assert.ok(
       markdown.some((file) => file.bytes.toString() === "native failure"),
@@ -159,27 +212,6 @@ test("report collection uses exact native outputs and exposes absent or redirect
       renderer.map((file) => file.bytes.toString()),
       ["current"],
     );
-    const window = join(outside, "markdown-window");
-    mkdirSync(window);
-    writeFileSync(join(window, "window.json"), "window identity");
-    for (let index = 1; index <= 6; index++) {
-      const sample = join(window, `sample-${index}`, "markdown-evidence");
-      mkdirSync(sample, { recursive: true });
-      writeFileSync(
-        join(sample, "trusted-markdown-run.json"),
-        `receipt ${index}`,
-      );
-      writeFileSync(join(sample, "../stdout.txt"), `stdout ${index}`);
-      writeFileSync(join(sample, "../stderr.txt"), `stderr ${index}`);
-    }
-    assert.equal(
-      collectEvidence({
-        root,
-        mode: "trusted-markdown",
-        windowDirectory: window,
-      }).length,
-      19,
-    );
     mkdirSync(join(root, "artifacts/runtime-coverage/tmp"), {
       recursive: true,
     });
@@ -199,11 +231,11 @@ test("report collection uses exact native outputs and exposes absent or redirect
     );
     symlinkSync(
       outside,
-      join(root, "artifacts/prose/redirect"),
+      join(root, "artifacts/consumer-qualification/redirect"),
       process.platform === "win32" ? "junction" : "dir",
     );
     assert.throws(
-      () => collectEvidence({ root, mode: "markdown" }),
+      () => collectEvidence({ root, mode: "consumer" }),
       /Redirected/u,
     );
   } finally {
@@ -216,17 +248,22 @@ test("available diagnostics survive invalid siblings and missing records are exp
   const root = mkdtempSync(join(tmpdir(), "bbcode-partial-evidence-"));
   const outside = mkdtempSync(join(tmpdir(), "bbcode-partial-outside-"));
   try {
-    mkdirSync(join(root, "artifacts/prose"), { recursive: true });
+    mkdirSync(join(root, "artifacts/consumer-qualification"), {
+      recursive: true,
+    });
     writeFileSync(
-      join(root, "artifacts/prose/a.json"),
+      join(root, "artifacts/consumer-qualification/a.json"),
       "available before error",
     );
     symlinkSync(
       outside,
-      join(root, "artifacts/prose/redirect"),
+      join(root, "artifacts/consumer-qualification/redirect"),
       process.platform === "win32" ? "junction" : "dir",
     );
-    writeFileSync(join(root, "artifacts/prose/z.log"), "available after error");
+    writeFileSync(
+      join(root, "artifacts/consumer-qualification/z.log"),
+      "available after error",
+    );
     const result = spawnSync(
       process.execPath,
       [
@@ -234,12 +271,17 @@ test("available diagnostics survive invalid siblings and missing records are exp
           new URL("../scripts/report-ci-evidence.js", import.meta.url),
         ),
         "--mode",
-        "markdown",
+        "consumer",
       ],
       {
         cwd: root,
         encoding: "utf8",
-        env: { ...process.env, EVIDENCE_OUTCOME: "failure" },
+        env: {
+          ...process.env,
+          EVIDENCE_OUTCOME: "failure",
+          GITHUB_STEP_SUMMARY: join(root, "github-summary.md"),
+          GITHUB_OUTPUT: join(root, "github-output.txt"),
+        },
       },
     );
     assert.equal(result.status, 1);
@@ -314,12 +356,10 @@ test("all diagnostic modes summarize unavailable outputs before any success reje
     "converter",
     "mutation",
     "renderer",
-    "markdown",
     "archive",
     "consumer",
     "release",
     "registry",
-    "trusted-markdown",
   ]) {
     let summary = "";
     reportEvidence(
@@ -353,12 +393,528 @@ test("all diagnostic modes summarize unavailable outputs before any success reje
   }
 });
 
+test("renderer evidence requires complete hash-bound groups for each selected scenario", (context) => {
+  const root = mkdtempSync(join(tmpdir(), "bbcode-renderer-evidence-"));
+  context.after(() => rmSync(root, { recursive: true }));
+  const rendererDirectory = join(
+    root,
+    "artifacts",
+    "github-rendering",
+    "run-current",
+  );
+  for (const name of ["presentation", "literal-autolinks", "flow-whitespace"])
+    mkdirSync(join(rendererDirectory, name), { recursive: true });
+
+  const collection = { root, mode: "renderer", rendererDirectory };
+  /** @param {string} rendererScenario @param {string} [outcome] */
+  function report(rendererScenario, outcome = "success") {
+    let log = "";
+    reportEvidence(collectEvidence(collection), {
+      ...collection,
+      rendererScenario,
+      env: { EVIDENCE_OUTCOME: outcome },
+      write: (text) => {
+        log += text;
+      },
+      summary: () => {},
+    });
+    return log;
+  }
+  /**
+   * Independently describe each request and its retained response.
+   * @param {string} scenario @param {"primary" | "reference"} role
+   */
+  function retain(scenario, role) {
+    const directory = join(rendererDirectory, scenario);
+    const prefix = role === "reference" ? "reference-" : "";
+    const request = "Fixture " + scenario + " " + role + "\n";
+    const response = "<p>" + request.trim() + "</p>\r\n";
+    writeFileSync(join(directory, prefix + "request.md"), request);
+    writeFileSync(join(directory, prefix + "response.html"), response);
+    writeFileSync(
+      join(directory, prefix + "provenance.json"),
+      JSON.stringify({
+        scenario,
+        role,
+        requestSha256: createHash("sha256").update(request).digest("hex"),
+        responseSha256: createHash("sha256").update(response).digest("hex"),
+      }),
+    );
+  }
+
+  writeFileSync(
+    join(rendererDirectory, "presentation", "request.md"),
+    "first request\n",
+  );
+  writeFileSync(
+    join(rendererDirectory, "literal-autolinks", "response.html"),
+    "<p>different group</p>\n",
+  );
+  assert.throws(() => report("all"), /presentation\/response\.html/u);
+  assert.match(report("all", "failure"), /first request/u);
+  assert.match(report("all", "failure"), /literal-autolinks\/request\.md/u);
+
+  retain("presentation", "primary");
+  assert.doesNotMatch(report("presentation"), /Missing evidence/u);
+  retain("literal-autolinks", "primary");
+  retain("flow-whitespace", "primary");
+  assert.throws(
+    () => report("all"),
+    /flow-whitespace\/reference-provenance\.json/u,
+  );
+  retain("flow-whitespace", "reference");
+  assert.doesNotMatch(report("all"), /Missing evidence/u);
+  assert.throws(() => report("unknown"), /Unknown rendering scenario/u);
+  const unknownSelection = spawnSync(
+    process.execPath,
+    [
+      fileURLToPath(
+        new URL("../scripts/report-ci-evidence.js", import.meta.url),
+      ),
+      "--mode",
+      "renderer",
+      "--renderer-directory",
+      rendererDirectory,
+      "--scenario",
+      "unknown",
+    ],
+    {
+      cwd: root,
+      env: {
+        ...process.env,
+        EVIDENCE_OUTCOME: undefined,
+        GITHUB_STEP_SUMMARY: undefined,
+      },
+      encoding: "utf8",
+      windowsHide: true,
+      timeout: 10000,
+    },
+  );
+  assert.equal(unknownSelection.error, undefined);
+  assert.equal(unknownSelection.status, 1);
+  assert.match(unknownSelection.stdout, /Unknown rendering scenario/u);
+
+  if (process.platform !== "win32") {
+    // A literal backslash is part of a POSIX filename. This file is outside
+    // the presentation group and cannot replace its native provenance file.
+    writeFileSync(
+      join(rendererDirectory, "presentation\\provenance.json"),
+      "{}",
+    );
+    assert.doesNotMatch(report("all"), /Missing evidence/u);
+  }
+
+  for (const file of ["request.md", "response.html", "provenance.json"]) {
+    copyFileSync(
+      join(rendererDirectory, "literal-autolinks", file),
+      join(rendererDirectory, "presentation", file),
+    );
+  }
+  assert.throws(
+    () => report("all"),
+    /presentation\/provenance\.json.*scenario/iu,
+  );
+  retain("presentation", "primary");
+  writeFileSync(
+    join(rendererDirectory, "presentation", "response.html"),
+    "<p>Changed bytes</p>\n",
+  );
+  assert.throws(() => report("all"), /presentation\/response\.html.*SHA-256/u);
+  rmSync(join(rendererDirectory, "presentation", "request.md"));
+  const partial = report("all", "failure");
+  assert.match(partial, /Missing evidence.*presentation\/request\.md/u);
+  assert.match(
+    partial,
+    /Missing evidence.*presentation\/response\.html.*SHA-256/u,
+  );
+  assert.throws(
+    () =>
+      collectEvidence({
+        ...collection,
+        rendererDirectory: join(rendererDirectory, "presentation"),
+      }),
+    /outside its output contract/u,
+  );
+});
+
+/** @param {import('node:test').TestContext} context */
+function registryVerifierFixture(context) {
+  const root = mkdtempSync(join(tmpdir(), "bbcode-registry-evidence-"));
+  context.after(() => rmSync(root, { recursive: true }));
+  const candidateDirectory = join(root, "candidate");
+  const output = join(root, "registry-verification");
+  mkdirSync(candidateDirectory);
+  const filename = "steam-community-bbcode-1.0.0-rc.1.tgz";
+  const tarballSha256 =
+    "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+  const repository = "MaksymShostak/steam-community-bbcode";
+  const commit = "a".repeat(40);
+  writeFileSync(join(candidateDirectory, filename), "abc");
+  writeFileSync(
+    join(candidateDirectory, "candidate.json"),
+    JSON.stringify({
+      schemaVersion: 2,
+      package: {
+        name: "steam-community-bbcode",
+        version: "1.0.0-rc.1",
+        private: false,
+        license: "AGPL-3.0-only",
+      },
+      source: { commit, dirty: false },
+      tarball: {
+        filename,
+        sha256: tarballSha256,
+        integrity:
+          "sha512-" + createHash("sha512").update("abc").digest("base64"),
+      },
+      release: {
+        repository,
+        repositoryId: "1234",
+        ref: "refs/heads/main",
+        workflowSha: commit,
+        runId: "5678",
+        runAttempt: "1",
+      },
+    }),
+  );
+  const verifier = fileURLToPath(
+    new URL("../scripts/qualify-public-registry.js", import.meta.url),
+  );
+  const stub = new URL(
+    "./fixtures/release/registry-verification-stub.mjs",
+    import.meta.url,
+  );
+  const execArgv = ["--import", stub.href];
+  const args = [
+    "--candidate",
+    candidateDirectory,
+    "--output",
+    output,
+    "--tag",
+    "next",
+    "--publication-attempt",
+    "2",
+  ];
+
+  /** @param {string} stage */
+  function environment(stage) {
+    return {
+      ...process.env,
+      npm_execpath: fileURLToPath(stub),
+      GITHUB_OUTPUT: join(root, stage + "-step-output"),
+      REGISTRY_FIXTURE_OUTPUT: output,
+      REGISTRY_FIXTURE_STAGE: stage,
+    };
+  }
+  /** @param {string} stage @param {string[]} [extraArgs] */
+  function run(stage, extraArgs = []) {
+    return spawnSync(
+      process.execPath,
+      [...execArgv, verifier, ...args, ...extraArgs],
+      {
+        cwd: root,
+        env: environment(stage),
+        encoding: "utf8",
+        windowsHide: true,
+        timeout: 10000,
+      },
+    );
+  }
+  /** @param {string} stage */
+  function handoff(stage) {
+    /** @type {Map<string, string>} */
+    const values = new Map();
+    const content = readFileSync(environment(stage).GITHUB_OUTPUT, "utf8");
+    for (const line of content.trim().split(/\r?\n/u)) {
+      const [name, value] = line.split("=");
+      assert.ok(name && value);
+      values.set(name, value);
+    }
+    assert.equal(values.get("tarball-sha256"), tarballSha256);
+    const registryInvocationId = values.get("invocation-id");
+    assert.ok(registryInvocationId);
+    return {
+      root,
+      mode: "registry",
+      registryDirectory: "registry-verification",
+      registryInvocationId,
+      registryTarballSha256: tarballSha256,
+    };
+  }
+  return {
+    root,
+    output,
+    verifier,
+    args,
+    execArgv,
+    environment,
+    run,
+    handoff,
+    tarballSha256,
+  };
+}
+
+test("registry verification refuses an invalid publication attempt before claiming output", (context) => {
+  const fixture = registryVerifierFixture(context);
+  const refused = fixture.run("unavailable", ["--publication-attempt", "0"]);
+  assert.equal(refused.error, undefined);
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /Invalid publication attempt/u);
+  assert.doesNotMatch(refused.stderr, /Fixture transport reached/u);
+  assert.equal(existsSync(fixture.output), false);
+  assert.equal(
+    existsSync(fixture.environment("unavailable").GITHUB_OUTPUT),
+    false,
+  );
+});
+
+test("registry verifier destinations cannot overlap the npm staging namespace", (context) => {
+  const fixture = registryVerifierFixture(context);
+  const stage = join(
+    fixture.root,
+    ".registry-consumer-12222222-2222-4222-8222-222222222222",
+  );
+  mkdirSync(stage);
+  const nested = join(stage, "another-verification");
+  for (const directory of [stage, nested]) {
+    const refused = fixture.run("unavailable", ["--output", directory]);
+    assert.equal(refused.error, undefined);
+    assert.equal(refused.status, 1);
+    assert.match(
+      refused.stderr,
+      /registry consumer staging directory is reserved/iu,
+    );
+    assert.doesNotMatch(refused.stderr, /Fixture transport reached/u);
+  }
+  assert.equal(existsSync(join(stage, "registry-invocation.json")), false);
+  assert.equal(existsSync(nested), false);
+  assert.equal(
+    existsSync(fixture.environment("unavailable").GITHUB_OUTPUT),
+    false,
+  );
+});
+
+test("the native package consumer cannot recreate a missing registry staging directory", (context) => {
+  const fixture = registryVerifierFixture(context);
+  const missing = join(fixture.root, "moved-staging-directory");
+  const result = spawnSync(
+    process.execPath,
+    [
+      fileURLToPath(
+        new URL("../scripts/test-package-consumers.js", import.meta.url),
+      ),
+      "--coordinate",
+      "steam-community-bbcode@1.0.0-rc.1",
+      "--output",
+      missing,
+      "--require-existing-output",
+    ],
+    {
+      cwd: fixture.root,
+      env: fixture.environment("unavailable"),
+      encoding: "utf8",
+      windowsHide: true,
+      timeout: 10000,
+    },
+  );
+  assert.equal(result.error, undefined);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /ENOENT.*moved-staging-directory/u);
+  assert.equal(existsSync(missing), false);
+});
+
+test("registry reporting retains current npm receipts after interruption before transfer", (context) => {
+  const fixture = registryVerifierFixture(context);
+  const result = fixture.run("interrupted");
+  assert.equal(result.error, undefined);
+  assert.equal(result.status, 1);
+  assert.match(
+    result.stderr,
+    /Fixture verifier interrupted before receipt transfer/u,
+  );
+  const files = collectEvidence(fixture.handoff("interrupted"));
+  assert.ok(
+    files.some(({ path }) => path.endsWith("consumer-package-lock.json")),
+  );
+  assert.ok(files.some(({ path }) => path.endsWith("signature-audit.json")));
+  assert.ok(
+    files.every(({ path }) => !path.endsWith("registry-verification.json")),
+  );
+});
+
+test("registry verification publishes current success and refuses a retry in the same directory", (context) => {
+  const fixture = registryVerifierFixture(context);
+  // Existing empty directories are part of the local CLI contract.
+  mkdirSync(fixture.output);
+  const success = fixture.run("complete");
+  assert.equal(success.error, undefined);
+  assert.equal(success.status, 0, success.stderr);
+  const handoff = fixture.handoff("complete");
+  const reportPath = join(fixture.output, "registry-verification.json");
+  const retained = readFileSync(reportPath, "utf8");
+  /** @type {{result: string, invocationId: string, coordinate: string, tarballSha256: string, publicationAttempt: string}} */
+  const report = JSON.parse(retained);
+  assert.equal(report.result, "PASS");
+  assert.equal(report.invocationId, handoff.registryInvocationId);
+  assert.equal(report.coordinate, "steam-community-bbcode@1.0.0-rc.1");
+  assert.equal(report.tarballSha256, fixture.tarballSha256);
+  assert.equal(report.publicationAttempt, "2");
+  assert.ok(
+    collectEvidence(handoff).some(({ path }) =>
+      path.endsWith("registry-verification.json"),
+    ),
+  );
+  const nested = join(fixture.output, "separate-verification");
+  mkdirSync(nested);
+  writeFileSync(
+    join(nested, "registry-verification.json"),
+    '{"result":"another invocation"}',
+  );
+  assert.ok(
+    collectEvidence(handoff).every(
+      ({ path }) => !path.includes("separate-verification"),
+    ),
+    "Only this invocation's direct output files belong in its report",
+  );
+
+  const retry = fixture.run("unavailable");
+  assert.equal(retry.error, undefined);
+  assert.equal(retry.status, 1, retry.stderr);
+  assert.match(retry.stderr, /registry verification.*empty/iu);
+  assert.doesNotMatch(retry.stderr, /Fixture transport reached/u);
+  assert.equal(
+    existsSync(fixture.environment("unavailable").GITHUB_OUTPUT),
+    false,
+  );
+  assert.equal(readFileSync(reportPath, "utf8"), retained);
+  for (const obsolete of [
+    { registryInvocationId: "" },
+    { registryInvocationId: "12222222-2222-4222-8222-222222222222" },
+    { registryTarballSha256: "0".repeat(64) },
+  ]) {
+    assert.throws(
+      () => collectEvidence({ ...handoff, ...obsolete }),
+      /registry.*invocation/iu,
+    );
+  }
+  writeFileSync(
+    reportPath,
+    JSON.stringify({ ...report, invocationId: "previous-invocation" }),
+  );
+  assert.throws(() => collectEvidence(handoff), /registry.*invocation/iu);
+});
+
+/**
+ * @param {import('node:test').TestContext} context
+ * @param {ReturnType<typeof registryVerifierFixture>} fixture
+ * @param {string} stage
+ * @param {() => void} duringRequest
+ */
+async function withPausedVerifier(context, fixture, stage, duringRequest) {
+  const child = fork(fixture.verifier, fixture.args, {
+    cwd: fixture.root,
+    execArgv: fixture.execArgv,
+    env: fixture.environment(stage),
+    stdio: ["ignore", "ignore", "pipe", "ipc"],
+    windowsHide: true,
+  });
+  let stderr = "";
+  child.stderr?.on("data", (/** @type {Buffer} */ bytes) => {
+    stderr += String(bytes);
+  });
+  /** @type {Promise<number | null>} */
+  const finished = new Promise((resolve) => {
+    child.once("close", resolve);
+  });
+  try {
+    const atRegistry = once(child, "message", { signal: context.signal }).then(
+      (/** @type {unknown[]} */ messages) => messages[0],
+    );
+    const ready = await Promise.race([atRegistry, finished]);
+    assert.equal(ready, "registry-request", stderr);
+    duringRequest();
+  } finally {
+    if (child.connected) child.send("continue");
+    await finished;
+  }
+  return { status: await finished, stderr };
+}
+
+test(
+  "a losing registry verifier cannot report the active verifier's partial evidence",
+  { timeout: 15000 },
+  async (context) => {
+    const fixture = registryVerifierFixture(context);
+    const result = await withPausedVerifier(context, fixture, "held", () => {
+      const losing = fixture.run("unavailable");
+      assert.equal(losing.error, undefined);
+      assert.equal(losing.status, 1, losing.stderr);
+      assert.match(losing.stderr, /registry verification.*empty/iu);
+      assert.equal(
+        existsSync(fixture.environment("unavailable").GITHUB_OUTPUT),
+        false,
+      );
+    });
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, /Fixture signature service stopped/u);
+    const handoff = fixture.handoff("held");
+    assert.equal(
+      existsSync(join(fixture.output, "registry-verification.json")),
+      false,
+    );
+    let log = "";
+    reportEvidence(collectEvidence(handoff), {
+      mode: "registry",
+      env: { EVIDENCE_OUTCOME: "failure" },
+      write: (text) => {
+        log += text;
+      },
+      summary: () => {},
+    });
+    assert.match(log, /registry-metadata\.json/u);
+    assert.match(log, /Missing evidence.*registry-verification\.json/u);
+    assert.throws(
+      () => collectEvidence({ ...handoff, registryInvocationId: "" }),
+      /registry.*invocation/iu,
+    );
+  },
+);
+
+test(
+  "a registry verifier stops when its claimed path now belongs to a newer attempt",
+  { timeout: 15000 },
+  async (context) => {
+    const fixture = registryVerifierFixture(context);
+    const originalPath = join(fixture.root, "moved-verification");
+    const reportPath = join(fixture.output, "registry-verification.json");
+    let retained = "";
+    const older = await withPausedVerifier(
+      context,
+      fixture,
+      "relocated",
+      () => {
+        renameSync(fixture.output, originalPath);
+        const newer = fixture.run("complete");
+        assert.equal(newer.error, undefined);
+        assert.equal(newer.status, 0, newer.stderr);
+        retained = readFileSync(reportPath, "utf8");
+      },
+    );
+    assert.equal(older.status, 1, older.stderr);
+    assert.match(older.stderr, /registry.*invocation/iu);
+    assert.equal(readFileSync(reportPath, "utf8"), retained);
+    assert.equal(
+      existsSync(join(originalPath, "registry-verification.json")),
+      false,
+    );
+  },
+);
+
 test("only package transport and unfiltered SARIF are retained by Actions", () => {
   const expected = {
     "steam-community-bbcode": ["bbcode-consumer-archive"],
     "node-consumers": [],
     "steam-community-bbcode-renderer": [],
-    "markdown-quality": [],
     "steam-community-bbcode-release": ["steam-community-bbcode-candidate"],
     codeql: ["codeql-unfiltered-javascript-${{ github.run_attempt }}"],
   };

@@ -10,6 +10,7 @@ import { rendererAutolinkDiagnostics } from "./renderer-autolink-diagnostics.js"
 /**
  * Convert Steam source to GFM and retain per-input diagnostics and fidelity.
  * Markdown syntax and escaping belong to the maintained native serializer.
+ * A fatal parser diagnostic ends conversion before inspecting source for GFM.
  * @param {string} source
  * @param {SteamBbcodeToGfmOptions} [options]
  * @returns {import('../diagnostics/conversion-result.js').ConversionResult<string>}
@@ -17,9 +18,10 @@ import { rendererAutolinkDiagnostics } from "./renderer-autolink-diagnostics.js"
 export function steamCommunityBbcodeToGfm(source, options = {}) {
   if (typeof source !== "string")
     throw new TypeError("The GFM conversion source must be a string.");
-  const result = lowerSteamMdastToGfm(
-    steamCommunityBbcodeToMdast(source, options),
-  );
+  const semantic = steamCommunityBbcodeToMdast(source, options);
+  if (semantic.diagnostics.some(({ severity }) => severity === "error"))
+    return { ...semantic, value: "" };
+  const result = lowerSteamMdastToGfm(semantic);
   // Native deletion delimiters need escaped whitespace to remain flanking.
   // Use the serializer's public policy, retaining every source character.
   /** @type {Set<string>} */

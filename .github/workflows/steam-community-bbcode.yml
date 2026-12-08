@@ -31,7 +31,7 @@ concurrency:
 jobs:
   selection:
     name: Select qualification from exact Git inputs
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     outputs:
       package-required: ${{ steps.selection.outputs.package-required }}
@@ -41,38 +41,31 @@ jobs:
           fetch-depth: 0
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: $/.github/actions/setup-node
         with:
           node-version-file: .node-version
-          package-manager-cache: false
+      - uses: ./.github/actions/setup-npm
       - name: Record conservative selection
         id: selection
         env:
           FORCE_PACKAGE: ${{ inputs.force-package == true }}
         run: npm run qualify:ci-selection
   converter:
-    name: BBCode / ${{ matrix.os }} / Node ${{ matrix.node }}
-    needs: [selection, dependency-review]
+    name: BBCode / ${{ matrix.os }} / Node ${{ matrix.node.version || format('{0} reference', matrix.node.major) }}
+    needs: [selection, dependency-review, markdown]
     if: needs.selection.outputs.package-required == 'true'
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
-        node: [22.22.2, 24.15.0, 26.11.1, 22.x, 24.x, 26.x]
-        include:
-          - node: 22.22.2
-            nodeTypes: "22"
-          - node: 24.15.0
-            nodeTypes: "24"
-          - node: 26.11.1
-            nodeTypes: "26"
-          - node: 22.x
-            nodeTypes: "22"
-          - node: 24.x
-            nodeTypes: "24"
-          - node: 26.x
-            nodeTypes: "26"
+        os: [ubuntu-26.04, windows-latest]
+        node:
+          - { version: "22.22.2", major: "22" }
+          - { version: "24.15.0", major: "24" }
+          - { version: "26.11.1", major: "26" }
+          - { file: .github/node-versions/22, major: "22" }
+          - { file: .github/node-versions/24, major: "24" }
+          - { file: .node-version, major: "26" }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -80,38 +73,45 @@ jobs:
           fetch-depth: 0
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: $/.github/actions/setup-node
         with:
-          node-version: ${{ matrix.node }}
-          check-latest: true
-          package-manager-cache: false
-      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+          node-version: ${{ matrix.node.version }}
+          node-version-file: ${{ matrix.node.file }}
+      - uses: ./.github/actions/setup-npm
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          version: "0.13.0"
-          activate-environment: true
-          venv-path: ${{ runner.temp }}/python
-          no-project: true
-          enable-cache: false
+          python-version-file: .python-version
+      - name: Create the hosted Python environment
+        shell: bash
+        run: |
+          python -m venv "$RUNNER_TEMP/python"
+          echo "VIRTUAL_ENV=$RUNNER_TEMP/python" >> "$GITHUB_ENV"
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            echo "$RUNNER_TEMP/python/Scripts" >> "$GITHUB_PATH"
+          else
+            echo "$RUNNER_TEMP/python/bin" >> "$GITHUB_PATH"
+          fi
       - name: Exercise standalone development setup
-        run: npm exec --yes --package=npm@12.2.0 -- npm run set-up:development -- --product-only
+        run: npm run set-up:development
       - name: Generate locked dependency inventories
         run: |
           node --input-type=module -e "import {mkdirSync} from 'node:fs'; mkdirSync('artifacts/supply-chain', {recursive: true});"
-          npm exec --yes --package=npm@12.2.0 -- npm run --silent generate:sbom > artifacts/supply-chain/package.cdx.json
-          npm exec --yes --package=npm@12.2.0 -- npm run --silent generate:sbom:type-coverage > artifacts/supply-chain/type-coverage.cdx.json
-          npm exec --yes --package=npm@12.2.0 -- npm run --silent generate:sbom:api-docs > artifacts/supply-chain/api-docs.cdx.json
+          npm run --silent generate:sbom > artifacts/supply-chain/package.cdx.json
+          npm run --silent generate:sbom:type-coverage > artifacts/supply-chain/type-coverage.cdx.json
+          npm run --silent generate:sbom:api-docs > artifacts/supply-chain/api-docs.cdx.json
       - name: Check the converter and real packed consumer
-        run: npm exec --yes --package=npm@12.2.0 -- npm run check:product
+        run: npm run check:product
       - name: Qualify matching Node declarations and the retained archive
         env:
-          NODE_TYPES_MAJOR: ${{ matrix.nodeTypes }}
-        run: npm exec --yes --package=npm@12.2.0 -- npm run qualify:node-types -- --major "$NODE_TYPES_MAJOR"
+          NODE_TYPES_MAJOR: ${{ matrix.node.major }}
+        run: npm run qualify:node-types -- --major "$NODE_TYPES_MAJOR"
         shell: bash
       - name: Report converter qualification
         if: ${{ !cancelled() }}
         env:
           EVIDENCE_OUTCOME: ${{ job.status }}
-          EVIDENCE_LANE: ${{ matrix.os }} / Node ${{ matrix.node }}
+          EVIDENCE_LANE: ${{ matrix.os }} / Node ${{ matrix.node.version || format('{0} reference', matrix.node.major) }}
+        shell: bash
         run: npm run generate:ci-evidence -- --mode converter
   markdown:
     name: BBCode / Markdown / ${{ matrix.os }}
@@ -120,65 +120,75 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2025]
+        os: [ubuntu-26.04, windows-2025]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
-        with:
-          node-version: "24.21.0"
-          package-manager-cache: false
-      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
-        with:
-          version: "0.13.0"
-          activate-environment: true
-          venv-path: ${{ runner.temp }}/python
-          no-project: true
-          enable-cache: false
-      - name: Install only the isolated Markdown graph and standard-library observer environment
-        run: |
-          npm exec --yes --package=npm@12.2.0 -- npm run install:markdown
-          python -m venv .venv
-      - name: Test the native integration and staging boundaries
-        run: npm exec --yes --package=npm@12.2.0 -- npm run test:markdown
-      - name: Test the public trusted qualification integration
-        run: npm exec --yes --package=npm@12.2.0 -- npm run test:markdown:qualification
-      - name: Check all authored Markdown, including target-only changes
-        run: npm exec --yes --package=npm@12.2.0 -- npm run check:markdown
-      - name: Report the fresh native Markdown result and stderr
-        if: ${{ !cancelled() }}
-        env:
-          EVIDENCE_OUTCOME: ${{ job.status }}
-          EVIDENCE_LANE: ${{ matrix.os }}
-        run: npm run generate:ci-evidence -- --mode markdown
-  consumer-archive:
-    name: Build consumer qualification archive
-    needs: [selection, dependency-review]
-    if: needs.selection.outputs.package-required == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: $/.github/actions/setup-node
         with:
           node-version-file: .node-version
-          package-manager-cache: false
-      - run: npm exec --yes --package=npm@12.2.0 -- npm ci --ignore-scripts
-      - run: npm exec --yes --package=npm@12.2.0 -- npm run test:package
+      - name: Select the pinned npm CLI
+        uses: ./.github/actions/setup-npm
+      - name: Install the locked root graph
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Check all authored Markdown, including target-only changes
+        shell: bash
+        run: |
+          markdown_stop_token="$(node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('hex'))")"
+          trap 'markdown_status=$?; printf "\n::%s::\n" "$markdown_stop_token"; exit "$markdown_status"' EXIT
+          printf '::stop-commands::%s\n' "$markdown_stop_token"
+          npm run --silent check:markdown 2>&1
+      - name: Test the public Markdown integration
+        run: npm run test:markdown
+  consumer-archive:
+    name: Build consumer qualification archive
+    needs: [selection, dependency-review, markdown]
+    if: needs.selection.outputs.package-required == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    outputs:
+      artifact_id: ${{ steps.archive.outputs.artifact-id }}
+      tarball_sha256: ${{ steps.identity.outputs.tarball_sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: $/.github/actions/setup-node
+        with:
+          node-version-file: .node-version
+      - uses: ./.github/actions/setup-npm
+      - run: npm ci --ignore-scripts
+      - run: npm run test:package
       - name: Report archive qualification
         if: ${{ !cancelled() }}
         env:
           EVIDENCE_OUTCOME: ${{ job.status }}
         run: npm run generate:ci-evidence -- --mode archive
+      - name: Bind the qualified consumer archive to this job
+        id: identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          filename=$(jq -er '.filename | strings' artifacts/pack-actual.json)
+          [[ "$filename" =~ ^steam-community-bbcode-[A-Za-z0-9.+-]+\.tgz$ ]]
+          archive="artifacts/$filename"
+          archives=(artifacts/*.tgz)
+          test "${#archives[@]}" -eq 1
+          [[ "${archives[0]}" == "$archive" && -f "$archive" && ! -L "$archive" ]]
+          test "$(realpath --relative-to=. -- "$archive")" = "$archive"
+          digest=$(jq -er '.archiveSha256 | strings' artifacts/consumer-report.json)
+          [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+          printf '%s  %s\n' "$digest" "$archive" | sha256sum --check --strict
+          printf 'path=%s\ntarball_sha256=%s\n' "$archive" "$digest" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: archive
         with:
           name: bbcode-consumer-archive
-          path: artifacts/steam-community-bbcode-*.tgz
+          path: ${{ steps.identity.outputs.path }}
           if-no-files-found: error
           retention-days: 7
   consumers:
@@ -186,7 +196,8 @@ jobs:
     if: needs.selection.outputs.package-required == 'true'
     uses: ./.github/workflows/node-consumers.yml
     with:
-      artifact: bbcode-consumer-archive
+      artifact-id: ${{ needs.consumer-archive.outputs.artifact_id }}
+      tarball-sha256: ${{ needs.consumer-archive.outputs.tarball_sha256 }}
   mutation:
     name: BBCode / Mutation / ${{ matrix.profile }}
     if: ${{ needs.selection.outputs.package-required == 'true' && inputs.run-mutation == true }}
@@ -196,23 +207,26 @@ jobs:
       fail-fast: false
       matrix:
         profile: [library, cli]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: $/.github/actions/setup-node
         with:
-          node-version: 24.20.0
-          package-manager-cache: false
+          node-version-file: .node-version
+      - uses: ./.github/actions/setup-npm
       - name: Install locked converter development dependencies
-        run: npm exec --yes --package=npm@12.2.0 -- npm ci --ignore-scripts
+        run: npm ci --ignore-scripts
+      - name: Set up pinned jq for Bash tests
+        if: ${{ matrix.profile == 'library' }}
+        run: node scripts/repository-jq.js
       - name: Qualify mutation sensitivity
         env:
           MUTATION_PROFILE: ${{ matrix.profile }}
-        run: npm exec --yes --package=npm@12.2.0 -- npm run "test:mutation:$MUTATION_PROFILE"
+        run: npm run "test:mutation:$MUTATION_PROFILE"
       - name: Report mutation qualification
         if: ${{ !cancelled() }}
         env:
@@ -233,7 +247,7 @@ jobs:
         markdown,
       ]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     permissions: {}
     steps:
       - name: Require iteration checks and the requested mutation result
@@ -272,7 +286,7 @@ jobs:
           esac
   dependency-review:
     name: BBCode / Dependency review
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
       contents: read
@@ -282,13 +296,12 @@ jobs:
           fetch-depth: 0
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: $/.github/actions/setup-node
         with:
-          node-version: 24.20.0
-          package-manager-cache: false
+          node-version-file: .node-version
       - name: Review introduced dependencies
         if: github.event_name == 'pull_request'
-        uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           fail-on-severity: low
           fail-on-scopes: runtime, development, unknown

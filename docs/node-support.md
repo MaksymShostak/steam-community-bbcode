@@ -2,53 +2,54 @@
 
 ## Support policy
 
-| Major | Consumer minimum | Development minimum | Release phase |
-| ----- | ---------------- | ------------------- | ------------- |
-| 22    | 22.11.0          | 22.22.2             | LTS           |
-| 24    | 24.11.0          | 24.15.0             | LTS           |
-| 26    | 26.0.0           | 26.11.1             | Current       |
+Version 1.0.0 requires stable Node.js 22.11.0 or newer, as declared by [`engines.node`](../package.json).
+Official support starts at 22.11.0 on Node.js 22, 24.11.0 on Node.js 24 and 26.0.0 on Node.js 26.
+Other stable releases that meet the package minimum receive best-effort support.
+Use the latest patched release on a supported LTS line for production.
 
-Support includes stable minor and patch releases at or above each minimum within that major.
-Other majors and prereleases are outside the declared ranges.
-Recommend the latest patched LTS release for ordinary use; historical minimums are compatibility targets, not recommended installations.
-Reassess Node 26 when it enters LTS without silently changing its existing minimum.
+## Source development
 
-Consumer minimums for Node 22 and 24 are their first LTS releases.
-Development minimums also satisfy the locked development dependency graph, including npm 12.2.0 and Sigstore 5.
-They are deliberately separate: consumers do not need the publisher's development tools.
-These targets require passing qualification before a release can claim the tested compatibility.
+Choose a runtime that satisfies [`devEngines.runtime`](../package.json) for source development.
+Its minimums reflect the requirements of the locked development tools, including Sigstore 5.
+npm checks this range before `install`, `ci` and `run`.
 
-`package.json#engines.node` declares consumer compatibility.
-`package.json#devEngines.runtime` is enforced by npm before `install`, `ci` and `run`, including `npm run set-up:development` on a fresh clone.
-Use that npm entry point for setup.
-The exact `.node-version` identifies the Node 24.21.0 reference build and Markdown environment; it does not change converter runtime compatibility.
-The selected package manager is npm 12.2.0; development requires stable Python at or above the minimum in `.python-version`.
-That file selects the reproducible reference for setup, CI and Markdown tooling; setup also accepts newer stable interpreters and compatible existing environments.
-Markdown Quality 1.0.3 is isolated in `tooling/markdown` and is qualified here on exact Node 24.21.0, Windows x64 and Ubuntu 24.04 x64.
-Its dependency graph is never installed in the other converter lanes or shipped to consumers.
-Use `npm run set-up:development -- --product-only` and `npm run check:product` on another supported converter runtime; select Node 24.21.0 separately for `install:markdown`, `test:markdown` and `check:markdown`.
-The complete `npm run check` requires both product controls and the qualified Markdown environment.
+Local setup can use the npm bundled with a supported development runtime.
+Development requires stable Python at or above the minimum in `.python-version`.
+That file selects the reproducible Python reference for setup and CI; setup also accepts newer stable interpreters and compatible existing environments.
+Markdown Quality is a root development dependency that resolves through the repository lockfile.
+Setup uses the source development runtime range for Markdown checks.
+Development dependencies are excluded from the shipped converter dependency graph.
+Run `npm run set-up:development` from the source checkout, then `npm run check:product` for converter-only checks or `npm run check` for the complete local aggregate.
 
 ## Qualification and reproducibility
 
-On Windows and Linux, the package checks workflow runs the public product-only fresh-clone setup, unchanged product checks and matching Node declaration qualification at each development minimum and the latest release within each supported major.
+The [`.node-version`](../.node-version) file selects the exact Node.js build for reference CI and releases.
+CI installs and verifies the exact npm version declared by [`packageManager`](../package.json) before running project npm commands.
+
+On Windows and Linux, the package checks workflow runs the public fresh-clone setup, product checks and matching Node declaration qualification at each development minimum and each pinned reference.
 Dedicated Markdown jobs check the entire authored corpus on both qualified platforms, even when only a link target or code changes.
 `BBCode / Qualification` requires both product and Markdown results; failure, cancellation, skip or absence cannot satisfy either gate.
-The consumer workflow runs the installed package's authored JavaScript and CLI cases at each consumer minimum and latest release.
+
+The consumer workflow runs the installed package's authored JavaScript and CLI cases at each consumer minimum and each pinned reference.
 It checks packed declarations against the matching isolated Node declaration environment using the publisher's compiler and development runtime.
 Thus declaration compatibility does not assert that the compiler itself runs on every consumer runtime.
 
-All consumer lanes download the same archive instead of rebuilding it.
-Release publication additionally depends on these lanes passing against the actual retained release candidate.
+All consumer lanes download the producer's same-run artifact ID and verify the transport digest.
+Each lane matches the tarball's SHA-256 against the digest supplied by the producing job before installing that file.
+Release publication depends on these lanes passing against the exact retained release candidate.
 The aggregate rejects failed, cancelled, skipped or absent consumer results.
 Workflow configuration alone is not hosted qualification evidence; inspect the corresponding successful run before accepting a release.
 
 Keep exact dependency locks and the reference build environment.
-The `22.x`, `24.x` and `26.x` CI selectors intentionally resolve the latest release when a run starts, so compatibility checks detect new regressions.
+The two compatibility workflows share exact patch references for [Node 22](../.github/node-versions/22), [Node 24](../.github/node-versions/24) and [Node 26](../.node-version).
+Update these pins deliberately when qualifying newer patches.
+
 Consumer diagnostics remain at their native runner paths and are streamed into the qualification log: `consumer-report.json` with actual runtime, tooling runtime, npm, platform, architecture, declaration version and archive SHA-256, plus `consumer-package-lock.json`, declaration resolution evidence and the qualification log.
 The reporting step binds them to the source commit, run/attempt, lane and retained archive; its summary lists file sizes and hashes.
+
 Package qualification retains one shared consumer archive for seven days, including reusable Release prechecks.
 Proven development-documentation-only PR/main checks skip package jobs and create no consumer archive; explicit qualification and Release always construct and exercise the package.
+
 After expiry, start a newly qualified run when the preliminary archive is needed; do not rebuild under an old run identity.
 Replay with those exact versions and bytes; a floating selector alone is not a reproducible environment identity.
 
