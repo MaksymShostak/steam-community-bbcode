@@ -509,6 +509,16 @@ test("standalone qualification runs root checks and native bootstrap for every d
   assert.ok(isMap(check));
   assert.equal(check.get("if"), undefined);
   assert.equal(check.get("run"), "npm run check:product");
+  const report = steps.items.find(
+    (step) =>
+      isMap(step) && step.get("name") === "Report converter qualification",
+  );
+  assert.ok(isMap(report));
+  assert.equal(report.get("shell"), "bash");
+  assert.equal(
+    report.get("run"),
+    "npm run generate:ci-evidence -- --mode converter",
+  );
 });
 
 test("dependency review is PR-only while the job remains an unconditional prerequisite", () => {

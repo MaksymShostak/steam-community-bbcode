@@ -111,6 +111,7 @@ jobs:
         env:
           EVIDENCE_OUTCOME: ${{ job.status }}
           EVIDENCE_LANE: ${{ matrix.os }} / Node ${{ matrix.node.version || format('{0} reference', matrix.node.major) }}
+        shell: bash
         run: npm run generate:ci-evidence -- --mode converter
   markdown:
     name: BBCode / Markdown / ${{ matrix.os }}
