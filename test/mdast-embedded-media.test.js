@@ -68,10 +68,39 @@ test("video parameters preserve source and poster URLs without claiming Steam pl
   );
 });
 
+test("a right-thumb YouTube preview preserves the preview layout", () => {
+  const source = "[previewyoutube=Clip_01;rightthumb][/previewyoutube]";
+  const result = steamCommunityBbcodeToMdast(source, {
+    profile: "guide-section",
+  });
+  const media = result.value.children[0];
+  assert.ok(
+    media?.type === "steamEmbeddedMedia" && media.mediaKind === "youtube",
+  );
+  assert.equal(media.layout, "rightthumb");
+  assert.equal(media.source, "https://www.youtube.com/watch?v=Clip_01");
+  assert.deepEqual(result.diagnostics, []);
+});
+
+test("a video preserves explicit autoplay without adding a poster", () => {
+  const source = "[video mp4=https://example.org/clip.mp4 autoplay=1][/video]";
+  const result = steamCommunityBbcodeToMdast(source, {
+    profile: "ugc-description",
+  });
+  const media = result.value.children[0];
+  assert.ok(
+    media?.type === "steamEmbeddedMedia" && media.mediaKind === "video",
+  );
+  assert.equal(media.autoplay, true);
+  assert.ok(!("poster" in media));
+  assert.deepEqual(result.diagnostics, []);
+});
+
 for (const source of [
   "[previewyoutube][/previewyoutube]",
   "[previewyoutube=;full][/previewyoutube]",
   "[previewyoutube=tax4e4hBBZc;unknown][/previewyoutube]",
+  "[previewyoutube=clip+01;full][/previewyoutube]",
   "[previewyoutube=javascript:alert(1);full][/previewyoutube]",
   "[previewyoutube=tax4e4hBBZc;full;extra][/previewyoutube]",
   "[previewyoutube=tax4e4hBBZc;full]Keep this text[/previewyoutube]",
