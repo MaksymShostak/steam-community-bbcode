@@ -276,7 +276,7 @@ The tracked index now records 72 distinct focused historical kills and 136 open 
 
 ### Configured Windows shell follow-up
 
-The Windows shim uses `ComSpec` or the command shell under `SystemRoot`.
+Checkpoint `0afb2575b7ac99b0cd38bf0d69f008e4d46116dd` used `ComSpec` or the command shell under `SystemRoot`.
 The installed consumer check passed with System32 omitted from its process PATH and the configured shell present.
 The parser test also verifies the exact raw source of the nested paired bold tag.
 All 18 focused parser cases passed.
@@ -287,6 +287,15 @@ These checks used `168db4d8f79aa4f9632973c664a823e0a565f941` with the following 
 | ----------------------------------- | ------------------------------------------ |
 | `scripts/test-package-consumers.js` | `08caca0ae31eb03adfba9bc7ea830c24332467f9` |
 | `test/parse-contract.test.js`       | `39b4c0b0b474d4472607eceaaed22d97e83e2094` |
+
+### Command processor follow-up
+
+The current harness locates the Windows command processor through `SystemRoot` or `windir`, with a command-name fallback.
+The installed consumer check passed with PowerShell set as `ComSpec` and System32 omitted from the process PATH.
+The probe set npm's own script shell separately to start the npm lifecycle.
+The consumer harness selected the local batch launcher independently.
+The log `artifacts/mutation-follow-up/qualification-alternate-comspec-0afb257.log` has SHA-256 `823cdbf62ea1e0cc6eb5c4a97bbf53d9b1164392b76baa498de374d1e872c61f`.
+The probe used `0afb2575b7ac99b0cd38bf0d69f008e4d46116dd` with `scripts/test-package-consumers.js` at Git blob `cb2cd9b1d1597999b9527788fe50a564ed784ea4`.
 
 The maintainer deferred both full mutation profiles to GitHub Actions.
 The local library process started on `80400ef9e977d89a54d8f51fc328ac33226245b8` and was cancelled in progress before a full report was written.

@@ -304,10 +304,10 @@ try {
     "",
     runtime,
   );
-  const systemRoot = process.env["SystemRoot"];
-  const windowsShell =
-    process.env["ComSpec"] ||
-    (systemRoot ? join(systemRoot, "System32", "cmd.exe") : "cmd.exe");
+  const windowsRoot = process.env["SystemRoot"] || process.env["windir"];
+  const windowsShell = windowsRoot
+    ? join(windowsRoot, "System32", "cmd.exe")
+    : "cmd.exe";
   const registeredCoverage =
     process.platform === "win32"
       ? runBytes(
