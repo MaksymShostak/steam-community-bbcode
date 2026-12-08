@@ -4,6 +4,10 @@ import test from "node:test";
 import { fromMarkdown } from "mdast-util-from-markdown";
 import { gfmFromMarkdown } from "mdast-util-gfm";
 import { gfm } from "micromark-extension-gfm";
+import {
+  canonicalGfmPhrasing,
+  gfmParagraphs,
+} from "../src/gfm/canonical-phrasing.js";
 import { steamCommunityBbcodeToGfm } from "../src/index.js";
 
 /** @typedef {[character: string, marks: number]} StyledCharacter */
@@ -80,6 +84,103 @@ test("GFM formatting retains outer source deletion around bold within a word", (
   assert.deepEqual(result.diagnostics, []);
   assert.ok(
     result.coverage.constructs.every((outcome) => outcome.fidelity === "exact"),
+  );
+});
+
+test("GFM canonical phrasing combines differently ordered and repeated marks", () => {
+  assert.deepEqual(
+    canonicalGfmPhrasing([
+      {
+        type: "delete",
+        children: [
+          {
+            type: "emphasis",
+            children: [
+              {
+                type: "strong",
+                children: [
+                  { type: "delete", children: [{ type: "text", value: "a" }] },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      {
+        type: "strong",
+        children: [
+          {
+            type: "emphasis",
+            children: [
+              { type: "delete", children: [{ type: "text", value: "b" }] },
+            ],
+          },
+        ],
+      },
+      { type: "emphasis", children: [{ type: "text", value: "c" }] },
+      { type: "text", value: "d" },
+    ]),
+    [
+      {
+        type: "strong",
+        children: [
+          {
+            type: "emphasis",
+            children: [
+              { type: "delete", children: [{ type: "text", value: "ab" }] },
+            ],
+          },
+        ],
+      },
+      { type: "emphasis", children: [{ type: "text", value: "c" }] },
+      { type: "text", value: "d" },
+    ],
+  );
+});
+
+test("GFM canonical phrasing drops empty presentation and retains link boundaries", () => {
+  const url = "https://example.org";
+  assert.deepEqual(
+    canonicalGfmPhrasing([
+      { type: "strong", children: [] },
+      { type: "text", value: "" },
+      { type: "link", url, children: [] },
+      { type: "link", url, children: [{ type: "text", value: "a" }] },
+      { type: "link", url, children: [{ type: "text", value: "b" }] },
+    ]),
+    [
+      { type: "link", url, children: [] },
+      { type: "link", url, children: [{ type: "text", value: "a" }] },
+      { type: "link", url, children: [{ type: "text", value: "b" }] },
+    ],
+  );
+});
+
+test("GFM paragraph splitting consumes blank lines across phrasing boundaries", () => {
+  /** @type {import('mdast').InlineCode} */
+  const code = { type: "inlineCode", value: "sample\n\noutput" };
+  assert.deepEqual(
+    gfmParagraphs({
+      type: "paragraph",
+      children: [
+        { type: "text", value: "\n\n" },
+        { type: "strong", children: [{ type: "text", value: "a\nb\n" }] },
+        { type: "emphasis", children: [{ type: "text", value: " \t" }] },
+        { type: "text", value: "\n\n" },
+        code,
+        { type: "text", value: "c\n\nd\n\n" },
+      ],
+    }),
+    [
+      {
+        type: "paragraph",
+        children: [
+          { type: "strong", children: [{ type: "text", value: "a\nb" }] },
+        ],
+      },
+      { type: "paragraph", children: [code, { type: "text", value: "c" }] },
+      { type: "paragraph", children: [{ type: "text", value: "d" }] },
+    ],
   );
 });
 

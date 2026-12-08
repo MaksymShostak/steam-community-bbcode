@@ -32,9 +32,42 @@ test("a rectangular Steam table uses native rows and cells with nested inline se
   );
 });
 
+test("a Steam table projects a cell image and accepts layout whitespace", () => {
+  const url = "https://example.com/image.png";
+  const source = `[table] \n[tr ]\t[th ][img]${url}[/img][/th]\r\n[/tr] [/table]`;
+  const result = steamCommunityBbcodeToMdast(source, { profile: "review" });
+  assert.deepEqual(result.diagnostics, []);
+  const [table] = result.value.children;
+  assert.equal(result.value.children.length, 1);
+  assert.ok(table?.type === "table");
+  assert.equal(table.children.length, 1);
+  const [row] = table.children;
+  assert.equal(row?.children.length, 1);
+  const [cell] = row.children;
+  assert.equal(cell?.children.length, 1);
+  const [image] = cell.children;
+  assert.ok(image?.type === "image");
+  assert.equal(image.url, url);
+  assert.equal(image.alt, "");
+  assert.deepEqual(
+    result.coverage.constructs.map(({ constructId, fidelity }) => [
+      constructId,
+      fidelity,
+    ]),
+    [
+      ["steam.bbcode.table", "exact"],
+      ["steam.bbcode.tr", "exact"],
+      ["steam.bbcode.th", "exact"],
+      ["steam.bbcode.img", "equivalent"],
+    ],
+  );
+});
+
 for (const body of [
   "",
+  "[td]Cell without a row[/td]",
   "[tr][/tr]",
+  "[tr][b]Inline tag instead of a cell[/b][/tr]",
   "[tr extra=1][th]A[/th][/tr]",
   "[tr][th extra=1]A[/th][/tr]",
   "[tr][td]No header[/td][/tr]",
@@ -46,20 +79,25 @@ for (const body of [
   "[tr][th][code]Block code[/code][/th][/tr]",
   "[tr][th][h3]Heading[/h3][/th][/tr]",
   "[tr][th][hr][/hr][/th][/tr]",
+  "[tr][th][b][quote]Nested quote[/quote][/b][/th][/tr]",
+  "[tr][th][p]Paragraph[/p][/th][/tr]",
+  "[tr][th][table][tr][th]Nested table[/th][/tr][/table][/th][/tr]",
+  "[tr][th][tr][td]Nested row[/td][/tr][/th][/tr]",
 ]) {
   test(`unrepresentable table structure is preserved without inventing a GFM table: ${body}`, () => {
     const source = `[table]${body}[/table]`;
     const result = steamCommunityBbcodeToMdast(source);
-    const paragraph = result.value.children[0];
+    const [paragraph] = result.value.children;
+    assert.equal(result.value.children.length, 1);
     assert.ok(paragraph?.type === "paragraph");
+    assert.equal(paragraph.children.length, 1);
     assert.equal(
       paragraph.children[0]?.type === "text" ? paragraph.children[0].value : "",
       source,
     );
-    assert.ok(
-      result.diagnostics.some(
-        (diagnostic) => diagnostic.code === "STEAM_TABLE_STRUCTURE_PRESERVED",
-      ),
+    assert.deepEqual(
+      result.diagnostics.map(({ code }) => code),
+      ["STEAM_TABLE_STRUCTURE_PRESERVED"],
     );
     assert.ok(
       result.coverage.constructs.every(
