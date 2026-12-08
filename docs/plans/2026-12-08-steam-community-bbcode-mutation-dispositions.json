@@ -7,7 +7,7 @@
     "attempt": 2,
     "reportSource": "aa6665b63818541a0379d4bf4807ce31bfa38553"
   },
-  "method": "The top-level library groups and scoped receipts use historicalLibrary.path. The groups and path control under historicalCli use historicalCli.path. Mutant IDs are specific to their native report. Every historical library row with a native status other than Killed belongs to one source-decision group. Killed is a native result. Attribute an assertion failure only when the evidence identifies one. Provisional classifications require evidence.",
+  "method": "The library groups and scoped receipts use historicalLibrary.path for historical IDs. CLI groups and historicalCli.pathControlId use historicalCli.path. In each replay object, historicalId uses the relevant historical report and scopedId uses that replay object's report. Every historical library row with a native status other than Killed belongs to one source-decision group. Killed is a native result. Attribute an assertion failure only when the evidence identifies one. Provisional classifications require evidence.",
   "counts": {
     "nonKilled": 478,
     "killed": 3542
@@ -102,17 +102,37 @@
         "1938"
       ],
       "sha256": "4a9b36fdf28c47126a40e22cd0297559bdd280bf1620a98125a48653c5c17e0a"
+    },
+    {
+      "slice": "Final review follow-up",
+      "killedHistoricalIds": [
+        "449",
+        "3324",
+        "3441",
+        "3509",
+        "3510",
+        "3514",
+        "3527",
+        "3546",
+        "3548",
+        "3549",
+        "3540",
+        "3609",
+        "3610",
+        "3611"
+      ],
+      "sha256": "609591da39a4390d22a9d469f94387bd3ce6ced63104bdb1a5773a5a98a47661"
     }
   ],
   "groups": {
     "src/steam/parse-steam-bbcode-syntax.js": [
       {
         "behavior": "HR token boundary",
-        "classification": "fixture-candidate",
+        "classification": "killed-in-scope",
         "ids": [
           "3324"
         ],
-        "basis": "Original [hrish][b]x[/b][/hrish] is an independently paired unknown hrish with nested b and no diagnostics."
+        "basis": "The public parser preserves one paired hrish tag and its nested formatting. The focused run killed the horizontal-rule prefix variant."
       },
       {
         "behavior": "Track physical lines inside tokens",
@@ -167,7 +187,7 @@
       },
       {
         "behavior": "Count unmatched closing nodes and explain the node quota",
-        "classification": "fixture-candidate",
+        "classification": "killed-in-scope",
         "ids": [
           "3441",
           "3569"
@@ -184,7 +204,7 @@
       },
       {
         "behavior": "Enter, release and report ordinary and specialized construct depth",
-        "classification": "fixture-candidate",
+        "classification": "killed-in-scope",
         "ids": [
           "3509",
           "3510",
@@ -197,7 +217,7 @@
       },
       {
         "behavior": "Match only an HR closer in the optional close slot",
-        "classification": "fixture-candidate",
+        "classification": "killed-in-scope",
         "ids": [
           "3546",
           "3548",
@@ -226,7 +246,7 @@
       },
       {
         "behavior": "Collect every token in an unquoted named value",
-        "classification": "fixture-candidate",
+        "classification": "killed-in-scope",
         "ids": [
           "3609",
           "3610",
@@ -252,7 +272,7 @@
       },
       {
         "behavior": "Empty native tokens before lexing over-byte input",
-        "classification": "fixture-candidate",
+        "classification": "killed-in-scope",
         "ids": [
           "3673"
         ],
@@ -260,7 +280,7 @@
       },
       {
         "behavior": "Reset and index only normalized closing-token names per document",
-        "classification": "fixture-candidate",
+        "classification": "killed-in-scope",
         "ids": [
           "3684",
           "3686",
@@ -296,7 +316,7 @@
       },
       {
         "behavior": "Explain bounded UTF-8 attribute overflow",
-        "classification": "fixture-candidate",
+        "classification": "killed-in-scope",
         "ids": [
           "3737"
         ],
@@ -322,7 +342,7 @@
       },
       {
         "behavior": "Omit fabricated coordinates for the empty native header rule",
-        "classification": "fixture-candidate",
+        "classification": "killed-in-scope",
         "ids": [
           "3858",
           "3859",
@@ -381,7 +401,7 @@
       },
       {
         "behavior": "Expose header completion, normalized closer and opaque body",
-        "classification": "fixture-candidate",
+        "classification": "killed-in-scope",
         "ids": [
           "3961",
           "3966",
@@ -634,18 +654,30 @@
           "260",
           "264",
           "265"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "260",
+            "264",
+            "265"
+          ],
+          "evidence": "test/gfm-lowering-contract.test.js:316",
+          "boundary": "GFM target lowering",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "A missing or mismatched occurrence lookup can redirect fidelity updates.",
+          "revisitTrigger": "Use two equal construct IDs at different offsets and one typed extension absent from input accounting."
+        }
       },
       {
         "behavior": "Lower inline extension metadata and preserve nested phrasing",
-        "classification": "needs-evidence",
+        "classification": "killed-in-scope",
         "ids": [
           "314"
         ]
       },
       {
         "behavior": "Preserve media, spoiler or attributed quote target policy",
-        "classification": "needs-evidence",
+        "classification": "killed-in-scope",
         "ids": [
           "393",
           "397",
@@ -662,7 +694,17 @@
         "ids": [
           "449",
           "455"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "455"
+          ],
+          "evidence": "test/mdast-table-layout.test.js",
+          "boundary": "GFM target lowering",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "Changing some to every can change when layout is reported, separately from an empty warning.",
+          "revisitTrigger": "Trace which boolean combinations the native layout parser actually emits. Exercise a mixed reachable layout and verify omitted-layout metadata."
+        }
       },
       {
         "behavior": "Split paragraphs around promoted inline content",
@@ -670,7 +712,17 @@
         "ids": [
           "481",
           "464"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "464"
+          ],
+          "evidence": "test/gfm-lowering-contract.test.js:27",
+          "boundary": "GFM target lowering",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "Promotion can disturb surrounding flow or replace an ordinary inline branch.",
+          "revisitTrigger": "Put ordinary text between two spoilers and compare the reparsed block order, without empty paragraphs."
+        }
       },
       {
         "behavior": "Preserve valid root block structure and lower synthetic node alternatives",
@@ -681,7 +733,21 @@
           "520",
           "506",
           "508"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "509",
+            "519",
+            "520",
+            "506",
+            "508"
+          ],
+          "evidence": "test/gfm-lowering-contract.test.js:177",
+          "boundary": "GFM target lowering",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "Synthetic listItem, YAML, definition and thematicBreak nodes can enter the wrong fallback.",
+          "revisitTrigger": "Exercise each via typed lowerer and distinguish which types public BBCode conversion emits."
+        }
       },
       {
         "behavior": "Error: Cannot handle value `[object Object]`, expected node",
@@ -699,7 +765,18 @@
         "ids": [
           "639",
           "651"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "639",
+            "651"
+          ],
+          "evidence": "test/mdast-contract.test.js",
+          "boundary": "Public forward MDAST projection",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "The phrasing default can mark normal text as already linked; unknown warning can lose its message.",
+          "revisitTrigger": "Pair authored link at ordinary flow with an unknown construct and inspect precise outputs."
+        }
       },
       {
         "behavior": "Preserve link and image semantics, including nested-link refusal and diagnostics",
@@ -721,7 +798,32 @@
           "768",
           "769",
           "774"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "757",
+            "696",
+            "697",
+            "719",
+            "698",
+            "733",
+            "739",
+            "737",
+            "755",
+            "763",
+            "764",
+            "766",
+            "767",
+            "768",
+            "769",
+            "774"
+          ],
+          "evidence": "test/mdast-resources.test.js:80",
+          "boundary": "Public forward MDAST projection",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "Body and header predicates can reinterpret attribution, nested links, refused resource bodies or unresolved placeholders.",
+          "revisitTrigger": "Use supported existing exact source or exact destination/label fixtures, and compare code, span and explanatory message for each changed branch."
+        }
       },
       {
         "behavior": "Trim only ordinary ASCII block-adjacent layout without dropping opaque or nonbreaking text",
@@ -767,7 +869,25 @@
           "633",
           "635",
           "636"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "610",
+            "618",
+            "616",
+            "626",
+            "625",
+            "629",
+            "633",
+            "635",
+            "636"
+          ],
+          "evidence": "test/mdast-resources.test.js:132",
+          "boundary": "Public forward MDAST projection",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "Preserved regions can lose original descendant occurrences, change diagnostic identity or source endpoints.",
+          "revisitTrigger": "Check one mixed preserved region with two known descendants and ordinary text, plus exact occurrence list and source span."
+        }
       },
       {
         "behavior": "Preserve preview-image qualification and source metadata",
@@ -789,7 +909,19 @@
           "800",
           "796",
           "797"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "800",
+            "796",
+            "797"
+          ],
+          "evidence": "test/mdast-steam-extensions.test.js:6",
+          "boundary": "Public forward MDAST projection",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "Weakening tag/type/close guards can reinterpret opaque code or malformed source as noparse.",
+          "revisitTrigger": "Compare adjacent well-formed opaque forms and a native malformed-pair fixture."
+        }
       },
       {
         "behavior": "Retain color metadata and preserve malformed attributes",
@@ -802,14 +934,40 @@
           "829",
           "836",
           "843"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "825",
+            "827",
+            "815",
+            "828",
+            "829",
+            "836",
+            "843"
+          ],
+          "evidence": "test/mdast-steam-blocks.test.js:10",
+          "boundary": "Public forward MDAST projection",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "Absent, valid and malformed color fields can be conflated while inline text survives.",
+          "revisitTrigger": "Check exact metadata presence in each form and literal source when a malformed attribute is refused."
+        }
       },
       {
         "behavior": "Preserve inline mark type and unknown syntax",
         "classification": "needs-evidence",
         "ids": [
           "850"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "850"
+          ],
+          "evidence": "test/mdast-steam-extensions.test.js:6",
+          "boundary": "Public forward MDAST projection",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "Bypassing validUnattributedPair can turn malformed or attributed mark syntax into formatting.",
+          "revisitTrigger": "Pair a malformed or disallowed-attribute inline mark with canonical syntax and inspect the MDAST node type and literal source."
+        }
       },
       {
         "behavior": "Preserve renderer-token diagnostic spans and widget occurrences",
@@ -831,7 +989,19 @@
           "964",
           "974",
           "989"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "964",
+            "974",
+            "989"
+          ],
+          "evidence": "test/mdast-blocks.test.js",
+          "boundary": "Public forward MDAST projection",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "List ownership can move prose, allow an empty list or alter the children spread.",
+          "revisitTrigger": "Exercise empty list, content before first item, and distinct item paragraph. Assert source preservation or exact owning items."
+        }
       },
       {
         "behavior": "Retain opaque code and quote author/comment metadata",
@@ -851,7 +1021,30 @@
           "1041",
           "1046",
           "1028"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "997",
+            "1012",
+            "1013",
+            "1014",
+            "1015",
+            "1016",
+            "1017",
+            "1020",
+            "1023",
+            "1032",
+            "1036",
+            "1041",
+            "1046",
+            "1028"
+          ],
+          "evidence": "test/mdast-steam-blocks.test.js:10",
+          "boundary": "Public forward MDAST projection",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "Opaque-code and quote predicates can reinterpret missing/wrong closers. Separator-first attribution can change author/comment split.",
+          "revisitTrigger": "Check complete and recovered pairs, author only, and author with comment ID. Resolve the public contract before treating empty-author handling as normative."
+        }
       },
       {
         "behavior": "Require a well-formed media block and preserve fallback source",
@@ -863,14 +1056,39 @@
           "1055",
           "1056",
           "1060"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "1052",
+            "1053",
+            "1054",
+            "1055",
+            "1056",
+            "1060"
+          ],
+          "evidence": "test/mdast-embedded-media.test.js:118",
+          "boundary": "Public forward MDAST projection",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "Weakening media type/header/closing requirements can emit metadata for malformed source.",
+          "revisitTrigger": "Use mismatched closer that still parses as the intended opening tag and require full literal source without media."
+        }
       },
       {
         "behavior": "Project valid native table and preserve refused table diagnostics",
         "classification": "needs-evidence",
         "ids": [
           "1136"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "1136"
+          ],
+          "evidence": "test/mdast-tables.test.js:87",
+          "boundary": "Public forward MDAST projection",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "An empty diagnostic message can obscure why complete literal table source was retained.",
+          "revisitTrigger": "Check that an existing rejected shape includes a substantive structural explanation and exact span."
+        }
       },
       {
         "behavior": "Preserve block options and source positions for lists and headings",
@@ -878,7 +1096,18 @@
         "ids": [
           "1174",
           "1221"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "1174",
+            "1221"
+          ],
+          "evidence": "test/mdast-blocks.test.js",
+          "boundary": "Public forward MDAST projection",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "A rejected list can lose its reason, while an altered fallback can bypass ordinary phrasing.",
+          "revisitTrigger": "Check the existing unowned list warning and a regular phrasing construct within flow."
+        }
       },
       {
         "behavior": "Return conversion contract and admit only applicable issued parsed input",
@@ -886,14 +1115,35 @@
         "ids": [
           "1324",
           "1326"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "1324",
+            "1326"
+          ],
+          "evidence": "docs/api.md; spec/constructs.json",
+          "boundary": "Public forward MDAST projection",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "These two native rows change context-only policy selection and can misreport per-profile policy inventory.",
+          "revisitTrigger": "Independently derive specification context-only IDs and compare exact returned membership."
+        }
       },
       {
         "behavior": "Require valid paired syntax and independently copy positions",
         "classification": "needs-evidence",
         "ids": [
           "1402"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "1402"
+          ],
+          "evidence": "test/mdast-steam-extensions.test.js:6",
+          "boundary": "Public forward MDAST projection",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "Using raw rather than trimmed attributes can reject an otherwise valid bare pair with header layout.",
+          "revisitTrigger": "Compare valid paired syntax with and without permitted trailing ASCII header spacing and retain the independent refusal for named attributes."
+        }
       },
       {
         "behavior": "TypeError: Cannot read properties of undefined (reading 'type')",
@@ -971,28 +1221,75 @@
           "3070",
           "3072",
           "3091"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "3075",
+            "3065",
+            "3066",
+            "3068",
+            "3069",
+            "3070",
+            "3072",
+            "3091"
+          ],
+          "evidence": "test/reverse-properties.test.js:61",
+          "boundary": "Public reverse GFM conversion",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "Unsupported regions may lose descendant coverage or produce partial slices; missing-offset guards need native position proof.",
+          "revisitTrigger": "Pick a nested unsupported region, assert exact original sourceSpan slices, and verify all native parsed descendants carry positions before closing guard variants."
+        }
       },
       {
         "behavior": "Apply input-byte limit before conversion",
         "classification": "needs-evidence",
         "ids": [
           "3019"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "3019"
+          ],
+          "evidence": "test/resource-options.test.js",
+          "boundary": "Public reverse GFM conversion",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "An empty Buffer.byteLength encoding can fall back to UTF-8 rather than change evidence.",
+          "revisitTrigger": "Confirm the supported native behavior, then require exact/over multibyte input only if the encoding arguments differ."
+        }
       },
       {
         "behavior": "Count actual Markdown tree nodes and nesting",
         "classification": "needs-evidence",
         "ids": [
           "3030"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "3030"
+          ],
+          "evidence": "test/reverse-properties.test.js:61",
+          "boundary": "Public reverse GFM conversion",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "The missing stack-entry guard appears unreachable while only dense native entries are pushed under a nonempty stack condition.",
+          "revisitTrigger": "Inspect every writer of pending entries; reopen if traversal begins accepting optional entries or a caller-provided tree."
+        }
       },
       {
         "behavior": "Account for UTF-8 bytes before accepting an output fragment",
         "classification": "needs-evidence",
         "ids": [
           "3053"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "3053"
+          ],
+          "evidence": "test/resource-options.test.js",
+          "boundary": "Public reverse GFM conversion",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "An empty Buffer.byteLength encoding can be equivalent under UTF-8 defaulting; otherwise output limits may be mischarged.",
+          "revisitTrigger": "Confirm the native fallback and exercise exact/over multibyte output if the arguments diverge."
+        }
       },
       {
         "behavior": "Preserve ordered list start policy and existing supported list rendering",
@@ -1000,14 +1297,35 @@
         "ids": [
           "3180",
           "3179"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "3180",
+            "3179"
+          ],
+          "evidence": "test/reverse-conversion.test.js",
+          "boundary": "Public reverse GFM conversion",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "The start condition may accept unsupported nondefault numbering or refuse ordinary ordered lists.",
+          "revisitTrigger": "Compare numbering beginning at 1 and at 3 and an unordered list, checking full retained source for unsupported numbering."
+        }
       },
       {
         "behavior": "Preserve documented image/link conversion and refused source",
         "classification": "needs-evidence",
         "ids": [
           "3233"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "3233"
+          ],
+          "evidence": "test/reverse-conformance.test.js",
+          "boundary": "Public reverse GFM conversion",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "A weakened resource conditional can conflate documented reverse resource forms and unsupported source I/O policy.",
+          "revisitTrigger": "Reuse existing benign accepted/refused resource witnesses and compare exact source preservation and unsupported outcome."
+        }
       },
       {
         "behavior": "Preserve entire unsupported reverse table shape",
@@ -1015,14 +1333,35 @@
         "ids": [
           "3260",
           "3270"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "3260",
+            "3270"
+          ],
+          "evidence": "test/reverse-conformance.test.js",
+          "boundary": "Public reverse GFM conversion",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "Treating some as a property or a row-children array as width can alter table admission.",
+          "revisitTrigger": "Compare an ordinary and explicitly aligned unsupported table through exact public reverse output."
+        }
       },
       {
         "behavior": "Return resource refusal without partial accepted output",
         "classification": "needs-evidence",
         "ids": [
           "3296"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "3296"
+          ],
+          "evidence": "test/resource-options.test.js",
+          "boundary": "Public reverse GFM conversion",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "An unconditional catch can misreport another exception as output-budget exhaustion. The local writer only intentionally throws its unique sentinel.",
+          "revisitTrigger": "Trace native synchronous render failure paths before declaring a fixed invariant. Revisit when another deliberate exception or external writer enters this catch."
+        }
       },
       {
         "behavior": "Stryker instrumentation hit limit",
@@ -1042,7 +1381,19 @@
           "63",
           "67",
           "76"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "63",
+            "67",
+            "76"
+          ],
+          "evidence": "test/gfm-adjacent-styles.test.js",
+          "boundary": "Canonical GFM phrasing assembly",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "Inclusive run/span comparisons can duplicate or lose leaves at exact paragraph edges.",
+          "revisitTrigger": "Put distinct formatted leaves at both sides of an empty line and reparse, checking exact paragraph membership."
+        }
       },
       {
         "behavior": "Preserve repeated presentation and slash-free text/opaque run offsets",
@@ -1051,7 +1402,19 @@
           "124",
           "118",
           "122"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "124",
+            "118",
+            "122"
+          ],
+          "evidence": "test/gfm-formatting.test.js",
+          "boundary": "Canonical GFM phrasing assembly",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "Removing or replacing leaf qualification can drop an empty or opaque inline token while nearby prose survives.",
+          "revisitTrigger": "Check actual inline code or empty link beside repeated marks, with independent target parse and exact text."
+        }
       },
       {
         "behavior": "Preserve adjacent formatting and link identity while assembling text runs",
@@ -1070,7 +1433,29 @@
           "177",
           "182",
           "195"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "139",
+            "142",
+            "146",
+            "149",
+            "153",
+            "154",
+            "150",
+            "151",
+            "169",
+            "168",
+            "177",
+            "182",
+            "195"
+          ],
+          "evidence": "test/gfm-adjacent-styles.test.js",
+          "boundary": "Canonical GFM phrasing assembly",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "Container and merging changes can duplicate/drop text or join structurally distinct links.",
+          "revisitTrigger": "Reparse adjoining reordered marks and two differently addressed authored links. Prove push/at variants independently if claiming equivalence."
+        }
       },
       {
         "behavior": "instrumentation hit limit",
@@ -1089,7 +1474,17 @@
         "ids": [
           "556",
           "557"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "556"
+          ],
+          "evidence": "test/gfm-autolink-policy.test.js:49",
+          "boundary": "GFM renderer autolink diagnosis",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "The removed empty-stack guard requires proof that seeded and pushed native entries remain dense.",
+          "revisitTrigger": "Trace native transformed children for defined entries. Revisit if the native provider or traversal starts allowing absent children."
+        }
       },
       {
         "behavior": "Stryker instrumentation hit limit",
@@ -1119,7 +1514,7 @@
     "src/mdast/steam-preview-image-attributes.js": [
       {
         "behavior": "Reject prefix- and suffix-contaminated numeric Steam image identifiers",
-        "classification": "candidate",
+        "classification": "killed-in-scope",
         "ids": [
           "1505",
           "1504"
@@ -1134,7 +1529,7 @@
       },
       {
         "behavior": "Refuse extra preview-image fields rather than silently dropping metadata",
-        "classification": "candidate",
+        "classification": "killed-in-scope",
         "ids": [
           "1527"
         ]
@@ -1156,7 +1551,17 @@
         "classification": "needs-evidence",
         "ids": [
           "1661"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "1661"
+          ],
+          "evidence": "test/mdast-tables.test.js:67",
+          "boundary": "Native Steam table qualification",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "The separate cell type gate may be masked by tagName and plainPair checks.",
+          "revisitTrigger": "Trace all native node kinds admitted at the cell boundary and reopen if a non-steamTag can carry the accepted tagName and pair fields."
+        }
       },
       {
         "behavior": "Visit each actual cell child and accept defined phrasing or literal unknown text",
@@ -1165,7 +1570,19 @@
           "1677",
           "1678",
           "1688"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "1677",
+            "1678",
+            "1688"
+          ],
+          "evidence": "test/mdast-tables.test.js:87",
+          "boundary": "Native Steam table qualification",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "Non-tag visits or removing optional lookup can misclassify unknown source, while the popped-item guard may be dense-array invariant.",
+          "revisitTrigger": "Place heading-like unknown tag and ordinary text inside a real cell; separately prove dense pending entries."
+        }
       },
       {
         "behavior": "Preserve literal table if cell contains nested structural blocks",
@@ -1173,7 +1590,18 @@
         "ids": [
           "1710",
           "1712"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "1710",
+            "1712"
+          ],
+          "evidence": "test/mdast-tables.test.js:84",
+          "boundary": "Native Steam table qualification",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "The nested tableRows predicate can be masked by another descendant rejection.",
+          "revisitTrigger": "Confirm the existing nested-table fixture reaches the predicate with an activated selected variant before adding coverage."
+        }
       },
       {
         "behavior": "Preserve literal table if cell contains a thematic break; existing fixture should distinguish",
@@ -1181,11 +1609,22 @@
         "ids": [
           "1719",
           "1721"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "1719",
+            "1721"
+          ],
+          "evidence": "test/mdast-tables.test.js:81",
+          "boundary": "Native Steam table qualification",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "The guard may allow a thematic break inline; the original suite already exercises paired hr in a cell.",
+          "revisitTrigger": "Confirm mutant activation and native syntax node type for the existing paired hr fixture before changing it."
+        }
       },
       {
         "behavior": "Require whole heading name; preserve heading-like unknown tags inside cells",
-        "classification": "candidate",
+        "classification": "killed-in-scope",
         "ids": [
           "1722",
           "1723"
@@ -1203,11 +1642,21 @@
         "classification": "needs-evidence",
         "ids": [
           "1752"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "1752"
+          ],
+          "evidence": "docs/api.md; test/mdast-tables.test.js",
+          "boundary": "Native Steam table qualification",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "Removing the text guard could mistake a whitespace-valued opaque node for structural layout.",
+          "revisitTrigger": "Check whether a whitespace-valued opaque node reaches the row or cell separator; require full preservation if reachable."
+        }
       },
       {
         "behavior": "Refuse mismatched recovered row or cell pairs; headerClosed condition needs separate reachability",
-        "classification": "candidate",
+        "classification": "killed-in-scope",
         "ids": [
           "1763",
           "1764",
@@ -1233,7 +1682,21 @@
           "1773",
           "1774",
           "1776"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "1771",
+            "1772",
+            "1773",
+            "1774",
+            "1776"
+          ],
+          "evidence": "test/mdast-url-widgets.test.js:93",
+          "boundary": "Bare Steam URL widget recognition",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "Scanner/preprocessor changes can recognize aliases or lose prose, but later predicates may reject all newly scanned matches.",
+          "revisitTrigger": "Pair ordinary host-like text and a documented explicit widget and require only one occurrence and no prose loss."
+        }
       },
       {
         "behavior": "Require a supported parsed host/protocol and reject unrelated URL spellings",
@@ -1246,11 +1709,27 @@
           "1783",
           "1784",
           "1786"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "1779",
+            "1780",
+            "1781",
+            "1782",
+            "1783",
+            "1784",
+            "1786"
+          ],
+          "evidence": "test/mdast-url-widgets.test.js:191",
+          "boundary": "Bare Steam URL widget recognition",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "Relaxing host/protocol admission can accept out-of-contract spellings. Scanner and later checks can mask the condition.",
+          "revisitTrigger": "Reuse existing authorized near-miss fixtures, establish actual branch reachability, and keep unresolved policy cases open if no supported example isolates them."
+        }
       },
       {
         "behavior": "Recognize Steam inventory URLs only on documented paths",
-        "classification": "needs-evidence",
+        "classification": "killed-in-scope",
         "ids": [
           "1856",
           "1861"
@@ -1258,7 +1737,7 @@
       },
       {
         "behavior": "Recognize documented Vimeo/Sketchfab path and reject near misses",
-        "classification": "needs-evidence",
+        "classification": "killed-in-scope",
         "ids": [
           "1873",
           "1885"
@@ -1272,11 +1751,24 @@
           "1908",
           "1896",
           "1898"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "1905",
+            "1908",
+            "1896",
+            "1898"
+          ],
+          "evidence": "test/mdast-url-widgets.test.js:168",
+          "boundary": "Bare Steam URL widget recognition",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "Weakening guard or forcing scanner results can create synthetic occurrences, lose prose, or throw when lookup lacks a renderer definition.",
+          "revisitTrigger": "Pair plain prose, arbitrary ordinary URL, and one real widget. Verify exact text and one occurrence; reopen registry proof when mapping changes."
+        }
       },
       {
         "behavior": "Report refused positions and preserve ordinary text before a widget",
-        "classification": "candidate",
+        "classification": "killed-in-scope",
         "ids": [
           "1915",
           "1917",
@@ -1287,7 +1779,7 @@
       },
       {
         "behavior": "Preserve adjacent/trailing text and spans after recognition",
-        "classification": "candidate",
+        "classification": "killed-in-scope",
         "ids": [
           "1941",
           "1934",
@@ -1343,7 +1835,17 @@
         "classification": "needs-evidence",
         "ids": [
           "2033"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "2033"
+          ],
+          "evidence": "test/mdast-resources.test.js:10; docs/security-model.md",
+          "boundary": "Shared resource URL policy",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "Changes to the parsed scheme predicate can alter shared resource policy.",
+          "revisitTrigger": "Recheck existing benign policy conformance at real image/link consumers and infer equivalence only from the actual guard expression and native inputs."
+        }
       }
     ],
     "src/steam/construct-definition.js": [
@@ -1353,7 +1855,18 @@
         "ids": [
           "2054",
           "2058"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "2054",
+            "2058"
+          ],
+          "evidence": "test/construct-conformance.test.js; spec/constructs.json",
+          "boundary": "Private construct registry map",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "Forcing absent map keys can write undefined into private maps. A lookup with an actual tag or renderer string cannot observe that key.",
+          "revisitTrigger": "Confirm every supported caller supplies a string and no enumeration leaks the maps. Reopen if either contract changes."
+        }
       }
     ],
     "src/steam/encode-steam-literal.js": [
@@ -1364,7 +1877,19 @@
           "2945",
           "2953",
           "2955"
-        ]
+        ],
+        "followUp": {
+          "ids": [
+            "2945",
+            "2953",
+            "2955"
+          ],
+          "evidence": "test/reverse-properties.test.js:11",
+          "boundary": "Reverse literal assembly and budget accounting",
+          "owner": "package maintainer",
+          "residualRiskOrInvariant": "Empty opaque regions can preserve renderer text while changing serialized bytes and budget accounting.",
+          "revisitTrigger": "Compare empty text and a final literal bracket at exact output budget, checking exact emitted bytes."
+        }
       },
       {
         "behavior": "Stryker instrumentation hit limit",
@@ -1456,5 +1981,155 @@
         "assertion": "CLI stdout must match the shipped conformance report bytes."
       }
     }
+  },
+  "openEvidencePolicy": "Follow-up IDs remain open unless a scoped receipt or a supported native invariant gives a terminal disposition. The next authorized hosted report supplies the current native states. The maintainer then runs the named distinguishing checks or records the applicable invariant and retains the original statuses.",
+  "runtimeReasonReplay": {
+    "report": "artifacts/mutation-follow-up/native/final-review-reason-focus.json",
+    "sha256": "609591da39a4390d22a9d469f94387bd3ce6ced63104bdb1a5773a5a98a47661",
+    "families": [
+      {
+        "historicalFixture": "test/steamify-description-regression.test.js",
+        "observedFixture": "test/steamify-description-regression.test.js",
+        "reasonFamily": "Error: Cannot handle value `[object Object]`, expected node",
+        "historicalId": "433",
+        "scopedId": "17",
+        "status": "RuntimeError"
+      },
+      {
+        "historicalFixture": "test/steamify-description-regression.test.js",
+        "observedFixture": "test/steamify-description-regression.test.js",
+        "reasonFamily": "TypeError: Cannot read properties of undefined (reading 'type')",
+        "historicalId": "611",
+        "scopedId": "20",
+        "status": "RuntimeError"
+      },
+      {
+        "historicalFixture": "test/steamify-description-regression.test.js",
+        "observedFixture": "test/steamify-description-regression.test.js",
+        "reasonFamily": "TypeError: Cannot read properties of undefined (reading 'id')",
+        "historicalId": "609",
+        "scopedId": "19",
+        "status": "RuntimeError"
+      },
+      {
+        "historicalFixture": "test/steamify-description-regression.test.js",
+        "observedFixture": "test/steamify-description-regression.test.js",
+        "reasonFamily": "instrumentation hit limit",
+        "historicalId": "622",
+        "scopedId": "31",
+        "status": "RuntimeError"
+      },
+      {
+        "historicalFixture": "test/steamify-description-regression.test.js",
+        "observedFixture": "test/steamify-description-regression.test.js",
+        "reasonFamily": "Error: Cannot handle unknown node ``",
+        "historicalId": "638",
+        "scopedId": "47",
+        "status": "RuntimeError"
+      },
+      {
+        "historicalFixture": "test/steamify-description-regression.test.js",
+        "observedFixture": "test/steamify-description-regression.test.js",
+        "reasonFamily": "TypeError: Cannot read properties of undefined (reading 'replace')",
+        "historicalId": "1238",
+        "scopedId": "49",
+        "status": "RuntimeError"
+      },
+      {
+        "historicalFixture": "test/parser-qualification/steam-grammar.test.js",
+        "observedFixture": "test/workshop-resource-limits.test.js",
+        "reasonFamily": "TypeError: Cannot convert undefined or null to object",
+        "historicalId": "3308",
+        "scopedId": "56",
+        "status": "RuntimeError"
+      },
+      {
+        "historicalFixture": "test/parser-qualification/steam-grammar.test.js",
+        "observedFixture": "test/workshop-resource-limits.test.js",
+        "reasonFamily": "Error: Errors detected in definition of Lexer:",
+        "historicalId": "3313",
+        "scopedId": "61",
+        "status": "RuntimeError"
+      },
+      {
+        "historicalFixture": "test/parser-qualification/steam-grammar.test.js",
+        "observedFixture": "test/workshop-resource-limits.test.js",
+        "reasonFamily": "Error: Invalid <positionTracking> config option: \"\"",
+        "historicalId": "3423",
+        "scopedId": "65",
+        "status": "RuntimeError"
+      },
+      {
+        "historicalFixture": "test/parser-qualification/steam-grammar.test.js",
+        "observedFixture": "test/workshop-resource-limits.test.js",
+        "reasonFamily": "Error: A Token Vocabulary cannot be empty.",
+        "historicalId": "3424",
+        "scopedId": "66",
+        "status": "RuntimeError"
+      },
+      {
+        "historicalFixture": "test/parser-qualification/steam-grammar.test.js",
+        "observedFixture": "test/workshop-resource-limits.test.js",
+        "reasonFamily": "missing derived constructor super",
+        "historicalId": "3425",
+        "scopedId": "67",
+        "status": "RuntimeError"
+      },
+      {
+        "historicalFixture": "test/parser-qualification/steam-grammar.test.js",
+        "observedFixture": "test/workshop-resource-limits.test.js",
+        "reasonFamily": "Error: Invalid <nodeLocationTracking> config option: \"\"",
+        "historicalId": "3428",
+        "scopedId": "70",
+        "status": "RuntimeError"
+      },
+      {
+        "historicalFixture": "test/parser-qualification/steam-grammar.test.js",
+        "observedFixture": "test/workshop-resource-limits.test.js",
+        "reasonFamily": "parser definition",
+        "historicalId": "3432",
+        "scopedId": "74",
+        "status": "RuntimeError"
+      },
+      {
+        "historicalFixture": "test/parser-qualification/steam-grammar.test.js",
+        "observedFixture": "test/workshop-resource-limits.test.js",
+        "reasonFamily": "grammar recording",
+        "historicalId": "3434",
+        "scopedId": "76",
+        "status": "RuntimeError"
+      },
+      {
+        "historicalFixture": "test/parser-qualification/steam-grammar.test.js",
+        "observedFixture": "test/workshop-resource-limits.test.js",
+        "reasonFamily": "Chevrotain lookahead stack overflow",
+        "historicalId": "3602",
+        "scopedId": "203",
+        "status": "RuntimeError"
+      }
+    ],
+    "forwardHitLimits": [
+      {
+        "historicalId": "156",
+        "cause": "The empty loop body removes the ancestry comparison and the increment of the shared prefix index.",
+        "fixture": "test/steamify-description-regression.test.js",
+        "scopedId": "0",
+        "status": "RuntimeError"
+      },
+      {
+        "historicalId": "172",
+        "cause": "The update moves the prefix index backwards, away from the stopping bound.",
+        "fixture": "test/steamify-description-regression.test.js",
+        "scopedId": "16",
+        "status": "RuntimeError"
+      },
+      {
+        "historicalId": "622",
+        "cause": "The empty traversal body removes the pending-node pop, so the worklist cannot shrink.",
+        "fixture": "test/steamify-description-regression.test.js",
+        "scopedId": "31",
+        "status": "RuntimeError"
+      }
+    ]
   }
 }

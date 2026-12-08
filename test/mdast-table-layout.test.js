@@ -73,3 +73,22 @@ test("explicitly disabled table layout has no omitted presentation to diagnose",
   });
   assert.equal(target.children[0]?.type, "table");
 });
+
+test("either enabled table layout option reports omitted presentation", () => {
+  for (const attributes of [
+    "equalcells=1 noborder=0",
+    "equalcells=0 noborder=1",
+  ]) {
+    const source = "[table " + attributes + "][tr][th]H[/th][/tr][/table]";
+    const result = steamCommunityBbcodeToGfm(source, { profile: "review" });
+    assert.deepEqual(
+      result.diagnostics.map(({ code, fidelity, sourceSpan }) => [
+        code,
+        fidelity,
+        sourceSpan?.start.offset,
+        sourceSpan?.end.offset,
+      ]),
+      [["STEAM_TABLE_LAYOUT_OMITTED", "lossy", 0, source.length]],
+    );
+  }
+});

@@ -304,13 +304,27 @@ try {
     "",
     runtime,
   );
-  assert.ok(
-    installedCoverage.stdout.equals(
-      await readFile(join(installed, "coverage.json")),
-    ),
-    "Installed CLI stdout must match its packaged conformance report bytes.",
+  const registeredCoverage = runBytes(
+    [
+      npmCli,
+      "exec",
+      "--offline",
+      "--silent",
+      "--",
+      "steam-community-bbcode",
+      "coverage",
+      "--format=json",
+    ],
+    consumer,
   );
-  assert.equal(installedCoverage.stderr.length, 0);
+  const packagedCoverage = await readFile(join(installed, "coverage.json"));
+  for (const coverage of [installedCoverage, registeredCoverage]) {
+    assert.ok(
+      coverage.stdout.equals(packagedCoverage),
+      "Installed CLI stdout must match its packaged conformance report bytes.",
+    );
+    assert.equal(coverage.stderr.length, 0);
+  }
   /** @type {{registryConstructCount: number}} */
   const coverageReport = JSON.parse(installedCoverage.stdout.toString("utf8"));
   assert.equal(coverageReport.registryConstructCount, 39);

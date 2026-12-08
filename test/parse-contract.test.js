@@ -151,6 +151,22 @@ test("horizontal-rule recovery leaves an unmatched closer and the following tag"
   assert.match(parsed.diagnostics[0]?.message ?? "", /\[\/i\]/);
 });
 
+test("a longer unknown tag name is not recognized as a horizontal rule", () => {
+  const source = "[hrish][b]x[/b][/hrish]";
+  const parsed = parseSteamCommunityBbcode(source);
+  assert.deepEqual(parsed.diagnostics, []);
+  assert.equal(parsed.children.length, 1);
+  const [tag] = parsed.children;
+  assert.ok(tag?.type === "steamTag");
+  assert.equal(tag.tagName, "hrish");
+  assert.equal(tag.closingTagName, "hrish");
+  assert.equal(tag.rawSource, source);
+  assert.deepEqual(
+    tag.children.map((node) => node.rawSource),
+    ["[b]x[/b]"],
+  );
+});
+
 test("empty opaque bodies retain empty values independently", () => {
   const parsed = parseSteamCommunityBbcode("[code][/code][noparse][/noparse]");
   assert.deepEqual(parsed.diagnostics, []);

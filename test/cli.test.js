@@ -124,24 +124,25 @@ test("CLI bounds UTF-8 input bytes before conversion and rejects malformed encod
 
 test("CLI applies the byte limit and UTF-8 validation to a named file", (context) => {
   const cwd = mkdtempSync(join(tmpdir(), "steam-bbcode-input-"));
-  const path = join(cwd, "source.bbcode");
+  const file = "source.bbcode";
+  const path = join(cwd, file);
   context.after(() => {
     rmSync(path, { force: true });
     rmdirSync(cwd);
   });
   writeFileSync(path, "💙", { flag: "wx" });
-  const exact = cli(["to-gfm", "--max-input-bytes=4", path], "", cwd);
+  const exact = cli(["to-gfm", "--max-input-bytes=4", file], "", cwd);
   assert.equal(exact.status, 0);
   assert.equal(exact.stdout, "💙\n");
   assert.equal(exact.stderr, "");
 
-  const exceeded = cli(["to-gfm", "--max-input-bytes=3", path], "", cwd);
+  const exceeded = cli(["to-gfm", "--max-input-bytes=3", file], "", cwd);
   assert.equal(exceeded.status, 2);
   assert.equal(exceeded.stdout, "");
   assert.match(exceeded.stderr, /input.*byte/iu);
 
   writeFileSync(path, Buffer.from([0xff]));
-  const invalid = cli(["to-gfm", path], "", cwd);
+  const invalid = cli(["to-gfm", file], "", cwd);
   assert.equal(invalid.status, 2);
   assert.equal(invalid.stdout, "");
   assert.match(invalid.stderr, /encod/iu);

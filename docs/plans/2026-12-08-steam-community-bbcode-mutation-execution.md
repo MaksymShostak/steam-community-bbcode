@@ -200,7 +200,7 @@ Both checks require empty stderr and successful exit.
 The new named-file fixture covers the exact and exceeded UTF-8 byte limit and malformed input through the real command.
 All 29 focused CLI cases passed.
 
-The final product check ran on Windows with Node 26.14.0 and npm 12.2.2.
+The first product check on the byte-level correction ran on Windows with Node 26.14.0 and npm 12.2.2.
 Its inputs were `80400ef9e977d89a54d8f51fc328ac33226245b8` with the following reviewed test and harness changes:
 
 | Path                                | Tested Git blob                            |
@@ -218,11 +218,48 @@ The three historical survivors retained their byte-stream and encoding dispositi
 The fresh `slice-005-cli-byte-focus.json` report has SHA-256 `267ff01a70c06d44507479169ff1e175d8c71d5934eea7865a21e5e7cb40e56d`.
 Replay with the SLICE-004 selectors and the source test blob above.
 
-The focused checks record 65 distinct historical library IDs that changed to `Killed`.
+### Final review follow-up
+
+A paired `hrish` tag retains its nested formatting.
+An enabled table layout option produces the omission diagnostic even when the other option is disabled.
+The focused follow-up killed historical library IDs 3324 and 449 in the new assertions.
+The tracked index retains the remaining group-specific evidence, owning boundary, residual risk and revisit trigger for 145 open `needs-evidence` IDs.
+Across the focused runs, 70 distinct historical library IDs changed to `Killed`.
 The original reports, status transitions and group membership remain traceable through the [disposition index](2026-12-08-steam-community-bbcode-mutation-dispositions.json).
+
+The focused library replay matched 188 historical variants and reproduced one representative from each of the 15 native runtime reason families.
+The unmutated dry run passed.
+The lexer and grammar initialization errors appeared at the first importing fixture in the replay.
+The forward Steamify cases used their original fixture and reproduced its instrumentation hit-limit reasons for IDs 156, 172 and 622.
+The index distinguishes the missing progress steps from those hit-count observations and from the reverse reporting of a native timeout.
+The fresh report `final-review-reason-focus.json` has SHA-256 `609591da39a4390d22a9d469f94387bd3ce6ced63104bdb1a5773a5a98a47661`.
+The scoped result of 87.30% returned exit 1 under the unchanged threshold, with 110 kills, sixteen survivors and 62 runtime errors.
+Replay with the historical library IDs in `runtimeReasonReplay` plus 449 and 3324, using the existing freshness checks and range conversion.
+
+The selected-runtime and registered npm executable checks both compare stdout with the installed report as raw bytes and require empty stderr.
+The named-file test passed with a relative temporary root.
+The last `npm run check:product` passed with 849 coverage tests, one POSIX-only skip, the three performance checks, and the installed JavaScript and type consumer smoke test.
+It used Windows, Node 26.14.0 and npm 12.2.2.
+The inputs were `4c4226d791c38fa12b3a0e031dad1d5889eaf6b6` with these tested blobs:
+
+| Path                                | Tested Git blob                            |
+| ----------------------------------- | ------------------------------------------ |
+| `scripts/test-package-consumers.js` | `276dc65a88abc1107ac0d2ea5df94df512cf5889` |
+| `test/cli.test.js`                  | `66a7253dd25da1157934b373b22cbcec16cc982a` |
+| `test/mdast-table-layout.test.js`   | `5d6e993185e0bc4a37080b98061c64a2eeeb8464` |
+| `test/parse-contract.test.js`       | `df5caaccde8b324e7d9b5150578c6953b142710a` |
+
+Resolve the follow-up replay revision from the signed history with:
+
+```powershell
+git log -1 --format=%H --fixed-strings --grep='test(conversion): Cover reviewed parser, layout, and CLI boundaries'
+```
+
+The last product log is `artifacts/mutation-follow-up/qualification-4c4226d-registered-cli-product.log` with SHA-256 `8f94ce6f8c9cf68157a5b766ceeea97a2c76b784eb43cc5d20627312aa622d6e`.
 
 The maintainer deferred both full mutation profiles to GitHub Actions.
 The local library process started on `80400ef9e977d89a54d8f51fc328ac33226245b8` and was cancelled in progress before a full report was written.
 Its workers exited and the CLI profile had yet to start.
 The partial local log is `artifacts/mutation-follow-up/qualification-80400ef-mutation.log` with SHA-256 `b97049e996ca27fc7dde477c517b884f4aa93919b48469291c8b4df587b3cd05`.
-The next authorized hosted run owns both full 90% gates and full report reconciliation.
+The next authorized hosted qualification should select `run-mutation: true` so both full 90% gates run and emit their native reports.
+The implementation owner compares those reports with the historical baseline after both are available, including changed totals, lost kills, timeouts, error reasons and remaining dispositions.
