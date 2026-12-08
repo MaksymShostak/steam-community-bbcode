@@ -19,7 +19,7 @@ Parser resource and recovery work will use the input-limit and availability scen
 The retained native reports and their job identities, byte counts, digests and status counts are indexed in `artifacts/mutation-follow-up/native/index.json`.
 The companion `historical-reconciliation.json` assigns each of the 8,224 rows to its native group.
 The earlier and later library reports match all 4,020 variants by file, source span, original text, mutator and replacement, with identical production source.
-Of the earlier survivors, 43 became assertion kills, one became a timeout and 342 remained survivors.
+Of the earlier survivors, 43 became native kills, one became a timeout and 342 remained survivors.
 
 The [plan's observed baseline](2026-12-08-steam-community-bbcode-mutation-testing-follow-up.md#observed-baseline) identifies all three hosted jobs and the emitter digests.
 Read each job with `gh api --allow-escape-sequences repos/MaksymShostak/steam-community-bbcode/actions/jobs/<job-id>/logs`.
@@ -95,7 +95,7 @@ The native grammar test also verifies that over-limit input yields no tokens.
 
 On Windows with Node 26.14.0 and npm 12.2.2, the focused public parser tests passed all 17 cases, `npm run qualify:parser` passed all 25 cases and `npm test` passed 812 cases with one POSIX-only skip.
 The fresh native `slice-002-parser-focus.json` report has SHA-256 `8fe9a38f56a739e29001c16e1938baf6ea0edcc30797ff59b9d4f76641f12468`.
-All 59 scoped rows match their historical variants, including 27 historical survivors that were killed by the new assertions.
+All 59 scoped rows match their historical variants, including 27 historical survivors now recorded as `Killed`.
 The scoped result was 91.07%, with 51 kills, five survivors and three runtime errors.
 
 Historical IDs 3423, 3434 and 3435 failed during native lexer initialization or Chevrotain grammar recording or validation after the unmutated dry run passed.
@@ -118,6 +118,46 @@ Select these historical IDs in `src/steam/parse-steam-bbcode-syntax.js` from the
 Convert each native range to `file:startLine:startColumn-endLine:endColumn`, subtracting one from each report column and retaining the line numbers.
 Deduplicate the selectors, join them with commas and pass the result as one `--mutate` argument.
 
+### Conversion review follow-up
+
+At the public MDAST boundary, the nested strong fixture exposes empty text nodes that top-level paragraph handling filters out.
+The renderer-count fixture places one explicit link beside the two literal addresses.
+The diagnostic still counts two.
+The focused follow-up matched all 16 historical rows and scored 93.75% with 15 kills and one survivor.
+Historical widget IDs 1915, 1917, 1934, 1938 and 1941 changed to `Killed`.
+ID 1940 remains grouped with the nonempty native text invariant.
+The fresh `slice-003-review-focus.json` report has SHA-256 `4a9b36fdf28c47126a40e22cd0297559bdd280bf1620a98125a48653c5c17e0a`.
+Replay with the same range conversion for historical IDs 557, 1915, 1917, 1934, 1938, 1940 and 1941.
+
+## SLICE-004 — CLI bytes and the installed command
+
+The source CLI now runs `coverage --format=json` in an empty temporary working directory and compares stdout with the complete packaged report source.
+The test checks exit 0 and empty stderr.
+The installed package also passed the existing independent JavaScript and type consumer smoke test.
+
+The attempt-2 native CLI report identifies three survivors.
+IDs 14 and 16 affect the non-buffer guard on unencoded file and stdin streams.
+The executable creates those streams directly, and the named-file, explicit-stdin, byte-limit and malformed UTF-8 tests exercise the supported input paths.
+[Node readable streams](https://nodejs.org/docs/latest-v22.x/api/stream.html#readablesetencodingencoding)
+
+The report-path variant is ID 74 and was killed in the native baseline.
+The third survivor, ID 75, changes the report read encoding from UTF-8 to the empty string.
+The native probe returned a Buffer for the empty encoding and confirmed byte equality with the same report read and written as UTF-8.
+The shipped report is generated as valid UTF-8, so both calls write the same bytes.
+[Node file system API](https://nodejs.org/docs/latest-v22.x/api/fs.html#fspromisesreadfilepath-options)
+
+Both focused CLI runs matched all six selected historical variants.
+The path control remained killed and the three historical survivors kept their native statuses.
+The scoped result of 50% returned exit 1 under the unchanged threshold.
+The prior-assertion report `slice-004-cli-baseline-focus.json` has SHA-256 `5cb9a25ffa2d2978b5e972709635442b36b52efd1c282f7586b91e1655b75921`.
+The strengthened-assertion report `slice-004-cli-focus.json` has SHA-256 `769d728682753d8be30b7ac06ced09e8d26cef95b02e012cfffe121dcb132868`.
+
+The focused CLI test passed all 28 cases.
+`npm test` passed 820 cases with one POSIX-only skip, and `npm run test:package` passed.
+For replay apply the same bootstrap, freshness and exit-status checks to `artifacts/mutation-cli/mutation.json` and use `test:mutation:cli`.
+Use the historical CLI report's ranges for IDs 14, 16, 74 and 75, converting columns as in the parser slice.
+The selected scoped rows are 2, 3, 4 and 5, respectively.
+
 ## SLICE-003 — Forward and reverse conversion
 
 The tests distinguish a valid table from a cell masquerading as a row, a recovered cell with a mismatched closer, and unknown inline names that resemble headings.
@@ -131,7 +171,7 @@ The 144 focused tests and `npm run check:conformance` passed.
 The fresh native `slice-003-conversion-focus.json` report has SHA-256 `ed1358a9d750f1ccc869b8a58878b74ff54caa4dec1d40cb343490fa0c21bcf2`.
 All 89 rows match their historical variants.
 The scoped run recorded 90.91%, with 79 kills, one timeout, eight survivors and one runtime error.
-The [tracked index](2026-12-08-steam-community-bbcode-mutation-dispositions.json) records the 32 historical survivors newly killed by assertions.
+The [tracked index](2026-12-08-steam-community-bbcode-mutation-dispositions.json) records the 32 historical survivors newly reported as `Killed`.
 
 Steamify's original fixture passed.
 Historical ID 638 reproduced the serializer's unknown-node error before its assertions, while ID 864 was killed by the fixture's italic-count assertion.
@@ -139,7 +179,7 @@ Historical ID 3088 reached Stryker's reported hit limit.
 It remains separate from assertion kills and elapsed-time failures.
 The remaining scoped rows retain their current-caller groups for final reconciliation.
 
-To replay the conversion scope, use the conversion-test checkpoint and the same setup, freshness and range conversion as the parser slice.
+Replay the original conversion scope on `86c9ebc66a6a528a6fd6d2cb35d23f7e1309a2aa` with the same setup, freshness and range conversion as the parser slice.
 Select these historical library IDs:
 
 ```text

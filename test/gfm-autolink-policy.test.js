@@ -47,19 +47,20 @@ test("literal URL escaping survives syntax parsing and reports additional GitHub
 });
 
 test("the renderer warning counts only the literal addresses", () => {
-  const source = "See https://example.org/a and https://example.net/b today.";
+  const literal = "See https://example.org/a and https://example.net/b today. ";
+  const explicit = "https://example.org/reference";
+  const source = literal + "[url=" + explicit + "]Reference[/url]";
   const result = steamCommunityBbcodeToGfm(source);
   const [paragraph] = fromMarkdown(result.value, {
     extensions: [gfm()],
     mdastExtensions: syntax,
   }).children;
   assert.ok(paragraph?.type === "paragraph");
-  assert.deepEqual(
-    paragraph.children.map((node) =>
-      node.type === "text" ? node.value : node.type,
-    ),
-    [source],
-  );
+  assert.equal(paragraph.children.length, 2);
+  const [text, link] = paragraph.children;
+  assert.ok(text?.type === "text" && link?.type === "link");
+  assert.equal(text.value, literal);
+  assert.equal(link.url, explicit);
   assert.deepEqual(
     result.diagnostics.map(({ code, scope }) => [code, scope]),
     [["GFM_RENDERER_AUTOLINK_POSSIBLE", "input"]],

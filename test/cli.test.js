@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 
@@ -121,9 +123,15 @@ test("CLI retains literal output when strict fidelity rejects a bare widget dest
   );
 });
 
-test("CLI emits the shipped conformance report and selected forward profile", () => {
-  const coverage = cli(["coverage", "--format=json"]);
+test("CLI emits the shipped conformance report and selected forward profile", (context) => {
+  const cwd = mkdtempSync(join(tmpdir(), "steam-bbcode-coverage-"));
+  context.after(() => rmdirSync(cwd));
+  const coverage = cli(["coverage", "--format=json"], "", cwd);
   assert.equal(coverage.status, 0);
+  assert.equal(
+    coverage.stdout,
+    readFileSync(new URL("../coverage.json", import.meta.url), "utf8"),
+  );
   /** @type {{registryConstructCount: number, reverse: {executedCaseCount: number}}} */
   const report = JSON.parse(coverage.stdout);
   assert.equal(report.registryConstructCount, 39);

@@ -301,3 +301,19 @@ test("multiple widgets retain all intervening prose, labels and source endpoints
     }
   }
 });
+
+test("a bare widget inside formatting has no empty neighboring text nodes", () => {
+  const url = "https://vimeo.com/12";
+  const result = steamCommunityBbcodeToMdast("[b]" + url + "[/b]");
+  const [paragraph] = result.value.children;
+  assert.ok(paragraph?.type === "paragraph");
+  const [strong] = paragraph.children;
+  assert.ok(strong?.type === "strong");
+  assert.deepEqual(
+    strong.children.map((node) => node.type),
+    ["link"],
+  );
+  const [link] = strong.children;
+  assert.ok(link?.type === "link");
+  assert.equal(link.url, url);
+});

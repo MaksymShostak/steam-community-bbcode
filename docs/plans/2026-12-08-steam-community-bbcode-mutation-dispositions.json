@@ -7,7 +7,7 @@
     "attempt": 2,
     "reportSource": "aa6665b63818541a0379d4bf4807ce31bfa38553"
   },
-  "method": "IDs are from the attempt 2 native library report. Each row without an assertion kill belongs to one source-decision group. Classifications refer to the current callers and locked native parser. A fixture candidate or open classification remains provisional until supporting evidence is recorded.",
+  "method": "IDs are from the attempt 2 native library report. Every row with a native status other than Killed belongs to one source-decision group. Killed is a native result. Attribute an assertion failure only when the evidence identifies one. Classifications refer to the current callers and locked native parser. Provisional classifications require evidence.",
   "counts": {
     "nonKilled": 478,
     "killed": 3542
@@ -90,6 +90,18 @@
         "3651"
       ],
       "sha256": "ed1358a9d750f1ccc869b8a58878b74ff54caa4dec1d40cb343490fa0c21bcf2"
+    },
+    {
+      "slice": "SLICE-003 follow-up",
+      "killedHistoricalIds": [
+        "557",
+        "1915",
+        "1917",
+        "1934",
+        "1941",
+        "1938"
+      ],
+      "sha256": "4a9b36fdf28c47126a40e22cd0297559bdd280bf1620a98125a48653c5c17e0a"
     }
   ],
   "groups": {
@@ -130,18 +142,6 @@
           "3380"
         ],
         "basis": "Grammar matches token constructors and categories; projection uses explicit labels or reads native child values. A renamed token can change native metadata and diagnostics on internal grammar errors. Public syntax has independent node names."
-      },
-      {
-        "behavior": "Lexer mode exit after header or opaque close",
-        "classification": "fixture-candidate",
-        "ids": [
-          "3351",
-          "3355",
-          "3360",
-          "3389",
-          "3403"
-        ],
-        "basis": "[b]x[/b][i]y[/i] retains two sibling tags; [code]X[/code][b]Y[/b] and [noparse]X[/noparse][b]Y[/b] retain the opaque node and normal sibling. Existing coverage for adjacent constructs warrants focused evidence before duplication."
       },
       {
         "behavior": "Full lexer position tracking",
@@ -249,14 +249,6 @@
           "3649"
         ],
         "basis": "After no parser errors, an assignment is a native subrule with a required name token and either a quoted token or at least one unquoted token labeled value. Invalid parses exit before projection."
-      },
-      {
-        "behavior": "UTF-16 size fast path before UTF-8 count",
-        "classification": "equivalent",
-        "ids": [
-          "3665"
-        ],
-        "basis": "UTF-8 byte length is at least the UTF-16 code-unit count, including surrogate pairs and fallback encoding of lone surrogates. Removing this branch leaves the acceptance condition but causes unnecessary encoding."
       },
       {
         "behavior": "Empty native tokens before lexing over-byte input",
@@ -398,78 +390,114 @@
         "basis": "[b has headerClosed false, [Future][i]x[/i][/FUTURE ] gives closingTagName future, and [code][/code][noparse][/noparse] has two opaque nodes with empty bodies."
       },
       {
-        "behavior": "Native grammar and parser contract; owned by SLICE-002",
-        "classification": "needs-runner-diagnosis",
+        "behavior": "TypeError: Cannot convert undefined or null to object",
+        "classification": "native-runtime-error",
         "ids": [
           "3308",
-          "3313",
           "3314",
-          "3319",
           "3320",
-          "3325",
           "3326",
-          "3331",
           "3332",
           "3340",
           "3342",
-          "3328",
           "3347",
           "3349",
           "3352",
-          "3356",
           "3357",
-          "3361",
           "3362",
-          "3365",
           "3367",
           "3374",
-          "3377",
           "3379",
           "3381",
           "3384",
           "3390",
           "3398",
-          "3404",
+          "3404"
+        ],
+        "basis": "The native reason names test/parser-qualification/steam-grammar.test.js. Use the historical report for the complete stderr."
+      },
+      {
+        "behavior": "Error: Errors detected in definition of Lexer:",
+        "classification": "native-runtime-error",
+        "ids": [
+          "3313",
+          "3319",
+          "3325",
+          "3331",
+          "3356",
+          "3361",
+          "3365",
+          "3377",
           "3413",
           "3420",
-          "3421",
-          "3423",
-          "3424",
+          "3421"
+        ],
+        "basis": "The native reason names test/parser-qualification/steam-grammar.test.js. Use the historical report for the complete stderr."
+      },
+      {
+        "behavior": "Native timeout without a recorded reason",
+        "classification": "native-timeout",
+        "ids": [
+          "3328"
+        ],
+        "basis": "Retain the native timeout separately from assertion kills and runtime errors."
+      },
+      {
+        "behavior": "Error: Invalid <positionTracking> config option: \"\"",
+        "classification": "native-runtime-error",
+        "ids": [
+          "3423"
+        ],
+        "basis": "The native reason names test/parser-qualification/steam-grammar.test.js. Use the historical report for the complete stderr."
+      },
+      {
+        "behavior": "Error: A Token Vocabulary cannot be empty.",
+        "classification": "native-runtime-error",
+        "ids": [
+          "3424"
+        ],
+        "basis": "The native reason names test/parser-qualification/steam-grammar.test.js. Use the historical report for the complete stderr."
+      },
+      {
+        "behavior": "missing derived constructor super",
+        "classification": "native-runtime-error",
+        "ids": [
           "3425",
+          "3579"
+        ],
+        "basis": "The native reason names test/parser-qualification/steam-grammar.test.js. Use the historical report for the complete stderr."
+      },
+      {
+        "behavior": "Error: Invalid <nodeLocationTracking> config option: \"\"",
+        "classification": "native-runtime-error",
+        "ids": [
           "3428",
+          "3582"
+        ],
+        "basis": "The native reason names test/parser-qualification/steam-grammar.test.js. Use the historical report for the complete stderr."
+      },
+      {
+        "behavior": "parser definition",
+        "classification": "native-runtime-error",
+        "ids": [
           "3432",
           "3433",
-          "3434",
           "3435",
-          "3438",
           "3446",
           "3450",
-          "3451",
           "3452",
-          "3453",
           "3454",
-          "3455",
           "3456",
-          "3457",
           "3458",
-          "3459",
           "3460",
-          "3461",
           "3462",
-          "3463",
           "3468",
           "3469",
-          "3470",
-          "3472",
           "3471",
           "3473",
-          "3474",
           "3475",
-          "3476",
-          "3478",
           "3477",
           "3483",
-          "3501",
           "3505",
           "3512",
           "3515",
@@ -477,22 +505,77 @@
           "3528",
           "3538",
           "3541",
-          "3544",
-          "3579",
-          "3582",
-          "3586",
           "3587",
           "3589",
-          "3596",
           "3597",
-          "3600",
-          "3602",
           "3603",
+          "3605"
+        ],
+        "basis": "The native reason names test/parser-qualification/steam-grammar.test.js. Use the historical report for the complete stderr."
+      },
+      {
+        "behavior": "grammar recording",
+        "classification": "native-runtime-error",
+        "ids": [
+          "3434",
+          "3438",
+          "3451",
+          "3453",
+          "3455",
+          "3457",
+          "3459",
+          "3461",
+          "3463",
+          "3470",
+          "3472",
+          "3474",
+          "3476",
+          "3478",
+          "3501",
+          "3544",
+          "3586",
+          "3596",
+          "3600",
           "3604",
-          "3605",
-          "3608",
+          "3608"
+        ],
+        "basis": "The native reason names test/parser-qualification/steam-grammar.test.js. Use the historical report for the complete stderr."
+      },
+      {
+        "behavior": "Chevrotain lookahead stack overflow",
+        "classification": "native-runtime-error",
+        "ids": [
+          "3602"
+        ],
+        "basis": "The native reason names test/parser-qualification/steam-grammar.test.js. Use the historical report for the complete stderr."
+      },
+      {
+        "behavior": "Stryker instrumentation hit limit",
+        "classification": "native-timeout",
+        "ids": [
           "3764"
-        ]
+        ],
+        "basis": "Retain the native timeout separately from assertion kills and runtime errors."
+      },
+      {
+        "behavior": "Detect the lexer mode-pop option",
+        "classification": "equivalent-native-consumer",
+        "ids": [
+          "3351",
+          "3355",
+          "3360",
+          "3389",
+          "3403"
+        ],
+        "basis": "Chevrotain 13.2.0 copies both true and false to POP_MODE and uses Object.hasOwn(clazz, 'POP_MODE') to decide the mode pop. Presence is identical for these variants."
+      },
+      {
+        "behavior": "Reject inputs already over the UTF-16 length limit before encoding",
+        "classification": "resource-behavior-difference",
+        "ids": [
+          "3665"
+        ],
+        "basis": "The public refusal is unchanged. Removing the length fast path encodes and allocates a UTF-8 copy of the rejected input, making that path linear in the caller's input size. Preserve this guarantee when revisiting parser resource enforcement."
       }
     ],
     "src/steam/parse-steam-bbcode.js": [
@@ -575,13 +658,6 @@
       },
       {
         "behavior": "Preserve block quote, heading and table target structure",
-        "classification": "needs-runner-diagnosis",
-        "ids": [
-          "433"
-        ]
-      },
-      {
-        "behavior": "Preserve block quote, heading and table target structure",
         "classification": "needs-evidence",
         "ids": [
           "449",
@@ -606,6 +682,14 @@
           "506",
           "508"
         ]
+      },
+      {
+        "behavior": "Error: Cannot handle value `[object Object]`, expected node",
+        "classification": "native-runtime-error",
+        "ids": [
+          "433"
+        ],
+        "basis": "The native reason names test/steamify-description-regression.test.js. Use the historical report for the complete stderr."
       }
     ],
     "src/mdast/steam-bbcode-to-mdast.js": [
@@ -672,18 +756,6 @@
       },
       {
         "behavior": "Coverage accounting and original diagnostic positions through preservation",
-        "classification": "needs-runner-diagnosis",
-        "ids": [
-          "611",
-          "609",
-          "617",
-          "622",
-          "637",
-          "638"
-        ]
-      },
-      {
-        "behavior": "Coverage accounting and original diagnostic positions through preservation",
         "classification": "needs-evidence",
         "ids": [
           "610",
@@ -737,13 +809,6 @@
         "classification": "needs-evidence",
         "ids": [
           "850"
-        ]
-      },
-      {
-        "behavior": "Preserve inline mark type and unknown syntax",
-        "classification": "needs-runner-diagnosis",
-        "ids": [
-          "881"
         ]
       },
       {
@@ -816,21 +881,6 @@
         ]
       },
       {
-        "behavior": "Preserve block options and source positions for lists and headings",
-        "classification": "needs-runner-diagnosis",
-        "ids": [
-          "1193",
-          "1194"
-        ]
-      },
-      {
-        "behavior": "Trim only ordinary ASCII block-adjacent layout without dropping opaque or nonbreaking text",
-        "classification": "needs-runner-diagnosis",
-        "ids": [
-          "1238"
-        ]
-      },
-      {
         "behavior": "Return conversion contract and admit only applicable issued parsed input",
         "classification": "needs-evidence",
         "ids": [
@@ -844,6 +894,58 @@
         "ids": [
           "1402"
         ]
+      },
+      {
+        "behavior": "TypeError: Cannot read properties of undefined (reading 'type')",
+        "classification": "native-runtime-error",
+        "ids": [
+          "611"
+        ],
+        "basis": "The native reason names test/steamify-description-regression.test.js. Use the historical report for the complete stderr."
+      },
+      {
+        "behavior": "TypeError: Cannot read properties of undefined (reading 'id')",
+        "classification": "native-runtime-error",
+        "ids": [
+          "609",
+          "617"
+        ],
+        "basis": "The native reason names test/steamify-description-regression.test.js. Use the historical report for the complete stderr."
+      },
+      {
+        "behavior": "instrumentation hit limit",
+        "classification": "native-runtime-error",
+        "ids": [
+          "622"
+        ],
+        "basis": "The native reason names test/steamify-description-regression.test.js. Use the historical report for the complete stderr."
+      },
+      {
+        "behavior": "Error: Cannot handle value `[object Object]`, expected node",
+        "classification": "native-runtime-error",
+        "ids": [
+          "637",
+          "1193"
+        ],
+        "basis": "The native reason names test/steamify-description-regression.test.js. Use the historical report for the complete stderr."
+      },
+      {
+        "behavior": "Error: Cannot handle unknown node ``",
+        "classification": "native-runtime-error",
+        "ids": [
+          "638",
+          "881",
+          "1194"
+        ],
+        "basis": "The native reason names test/steamify-description-regression.test.js. Use the historical report for the complete stderr."
+      },
+      {
+        "behavior": "TypeError: Cannot read properties of undefined (reading 'replace')",
+        "classification": "native-runtime-error",
+        "ids": [
+          "1238"
+        ],
+        "basis": "The native reason names test/steamify-description-regression.test.js. Use the historical report for the complete stderr."
       }
     ],
     "src/mdast/steam-renderer-text.js": [
@@ -880,13 +982,6 @@
       },
       {
         "behavior": "Count actual Markdown tree nodes and nesting",
-        "classification": "needs-runner-diagnosis",
-        "ids": [
-          "3027"
-        ]
-      },
-      {
-        "behavior": "Count actual Markdown tree nodes and nesting",
         "classification": "needs-evidence",
         "ids": [
           "3030"
@@ -897,13 +992,6 @@
         "classification": "needs-evidence",
         "ids": [
           "3053"
-        ]
-      },
-      {
-        "behavior": "Keep unsupported source spans and inventory original descendants",
-        "classification": "needs-runner-diagnosis",
-        "ids": [
-          "3088"
         ]
       },
       {
@@ -935,6 +1023,15 @@
         "ids": [
           "3296"
         ]
+      },
+      {
+        "behavior": "Stryker instrumentation hit limit",
+        "classification": "native-timeout",
+        "ids": [
+          "3027",
+          "3088"
+        ],
+        "basis": "Retain the native timeout separately from assertion kills and runtime errors."
       }
     ],
     "src/gfm/canonical-phrasing.js": [
@@ -976,12 +1073,13 @@
         ]
       },
       {
-        "behavior": "Preserve adjacent formatting and link identity while assembling text runs",
-        "classification": "needs-runner-diagnosis",
+        "behavior": "instrumentation hit limit",
+        "classification": "native-runtime-error",
         "ids": [
           "156",
           "172"
-        ]
+        ],
+        "basis": "The native reason names test/steamify-description-regression.test.js. Use the historical report for the complete stderr."
       }
     ],
     "src/gfm/renderer-autolink-diagnostics.js": [
@@ -994,11 +1092,12 @@
         ]
       },
       {
-        "behavior": "Diagnose renderer-added links without changing canonical Markdown",
-        "classification": "needs-runner-diagnosis",
+        "behavior": "Stryker instrumentation hit limit",
+        "classification": "native-timeout",
         "ids": [
           "553"
-        ]
+        ],
+        "basis": "Retain the native timeout separately from assertion kills and runtime errors."
       }
     ],
     "src/mdast/steam-media-attributes.js": [
@@ -1050,13 +1149,6 @@
           "1643",
           "1645",
           "1648"
-        ]
-      },
-      {
-        "behavior": "Visit each actual cell child and accept defined phrasing or literal unknown text",
-        "classification": "needs-runner-diagnosis",
-        "ids": [
-          "1674"
         ]
       },
       {
@@ -1121,6 +1213,14 @@
           "1764",
           "1765"
         ]
+      },
+      {
+        "behavior": "Stryker instrumentation hit limit",
+        "classification": "native-timeout",
+        "ids": [
+          "1674"
+        ],
+        "basis": "Retain the native timeout separately from assertion kills and runtime errors."
       }
     ],
     "src/mdast/steam-url-widgets.js": [
@@ -1146,22 +1246,6 @@
           "1783",
           "1784",
           "1786"
-        ]
-      },
-      {
-        "behavior": "Scanner recognition and preprocessing retain literal non-widget text",
-        "classification": "needs-runner-diagnosis",
-        "ids": [
-          "1775"
-        ]
-      },
-      {
-        "behavior": "Recognize complete numeric Workshop item id; preserve partial numeric spelling",
-        "classification": "candidate",
-        "ids": [
-          "1834",
-          "1851",
-          "1845"
         ]
       },
       {
@@ -1205,13 +1289,52 @@
         "behavior": "Preserve adjacent/trailing text and spans after recognition",
         "classification": "candidate",
         "ids": [
-          "1940",
           "1941",
           "1934",
           "1938",
           "1947",
           "1948"
         ]
+      },
+      {
+        "behavior": "Native timeout without a recorded reason",
+        "classification": "native-timeout",
+        "ids": [
+          "1775"
+        ],
+        "basis": "Retain the native timeout separately from assertion kills and runtime errors."
+      },
+      {
+        "behavior": "Require the Workshop host on an otherwise valid numeric item URL",
+        "classification": "killed-in-scope",
+        "ids": [
+          "1834"
+        ],
+        "basis": "SLICE-003 distinguishes the foreign host using a numeric item ID."
+      },
+      {
+        "behavior": "Require the complete Workshop item ID to be numeric",
+        "classification": "killed-in-scope",
+        "ids": [
+          "1845"
+        ],
+        "basis": "SLICE-001 distinguishes the removed start anchor using a partly numeric ID."
+      },
+      {
+        "behavior": "Use a nonnumeric fallback for a missing Workshop ID",
+        "classification": "equivalent-native-consumer",
+        "ids": [
+          "1851"
+        ],
+        "basis": "Either fallback fails the same numeric predicate in the Workshop recognizer."
+      },
+      {
+        "behavior": "Consider a fallback text node for empty native text",
+        "classification": "equivalent-native-consumer",
+        "ids": [
+          "1940"
+        ],
+        "basis": "The public syntax caller supplies nonempty native text tokens. With no recognized link the consumed length is zero, so a nonempty native token already takes the first branch."
       }
     ],
     "src/security/resource-url.js": [
@@ -1236,23 +1359,24 @@
     "src/steam/encode-steam-literal.js": [
       {
         "behavior": "Preserve exact reverse literal spelling and bounded segmentation",
-        "classification": "needs-runner-diagnosis",
-        "ids": [
-          "2947",
-          "2965",
-          "2966",
-          "2970",
-          "2967"
-        ]
-      },
-      {
-        "behavior": "Preserve exact reverse literal spelling and bounded segmentation",
         "classification": "needs-evidence",
         "ids": [
           "2945",
           "2953",
           "2955"
         ]
+      },
+      {
+        "behavior": "Stryker instrumentation hit limit",
+        "classification": "native-timeout",
+        "ids": [
+          "2947",
+          "2965",
+          "2966",
+          "2970",
+          "2967"
+        ],
+        "basis": "Retain the native timeout separately from assertion kills and runtime errors."
       }
     ],
     "src/steam/source-text-position-cursor.js": [
@@ -1269,14 +1393,55 @@
         ]
       },
       {
-        "behavior": "Preserve UTF-16 offsets, line and column across CR, CRLF and consecutive renderer candidates",
-        "classification": "needs-runner-diagnosis",
+        "behavior": "Stryker instrumentation hit limit",
+        "classification": "native-timeout",
         "ids": [
-          "4171",
+          "4171"
+        ],
+        "basis": "Retain the native timeout separately from assertion kills and runtime errors."
+      },
+      {
+        "behavior": "Native timeout without a recorded reason",
+        "classification": "native-timeout",
+        "ids": [
           "4152",
           "4153"
-        ]
+        ],
+        "basis": "Retain the native timeout separately from assertion kills and runtime errors."
       }
     ]
+  },
+  "historicalCli": {
+    "path": "artifacts/mutation-follow-up/native/run-48011289348-attempt-2-cli.json",
+    "sha256": "e8a7c4b1b7766004184323ee5854f607c401aa74e3c6d3c814b34ddd3e0e4fae",
+    "candidate": "aa6665b63818541a0379d4bf4807ce31bfa38553",
+    "run": 48011289348,
+    "attempt": 2,
+    "job": 147294006476,
+    "counts": {
+      "killed": 181,
+      "survived": 3
+    },
+    "groups": [
+      {
+        "ids": [
+          "14",
+          "16"
+        ],
+        "classification": "equivalent-native-consumer",
+        "behavior": "Require buffer chunks from unencoded CLI input streams",
+        "basis": "Only the unencoded named-file and stdin streams can reach the guard. Existing CLI process tests exercise both input paths and their UTF-8 limits."
+      },
+      {
+        "ids": [
+          "75"
+        ],
+        "classification": "equivalent-shipped-output",
+        "behavior": "Read and write the valid UTF-8 coverage report",
+        "basis": "An empty encoding returns a Buffer, while the original returns a UTF-8 string. Native readback and byte comparison establish the same bytes at stdout."
+      }
+    ],
+    "pathControlId": "74",
+    "scopedReceiptSha256": "769d728682753d8be30b7ac06ced09e8d26cef95b02e012cfffe121dcb132868"
   }
 }
