@@ -118,46 +118,6 @@ Select these historical IDs in `src/steam/parse-steam-bbcode-syntax.js` from the
 Convert each native range to `file:startLine:startColumn-endLine:endColumn`, subtracting one from each report column and retaining the line numbers.
 Deduplicate the selectors, join them with commas and pass the result as one `--mutate` argument.
 
-### Conversion review follow-up
-
-At the public MDAST boundary, the nested strong fixture exposes empty text nodes that top-level paragraph handling filters out.
-The renderer-count fixture places one explicit link beside the two literal addresses.
-The diagnostic still counts two.
-The focused follow-up matched all 16 historical rows and scored 93.75% with 15 kills and one survivor.
-Historical widget IDs 1915, 1917, 1934, 1938 and 1941 changed to `Killed`.
-ID 1940 remains grouped with the nonempty native text invariant.
-The fresh `slice-003-review-focus.json` report has SHA-256 `4a9b36fdf28c47126a40e22cd0297559bdd280bf1620a98125a48653c5c17e0a`.
-Replay with the same range conversion for historical IDs 557, 1915, 1917, 1934, 1938, 1940 and 1941.
-
-## SLICE-004 — CLI bytes and the installed command
-
-The source CLI now runs `coverage --format=json` in an empty temporary working directory and compares stdout with the complete packaged report source.
-The test checks exit 0 and empty stderr.
-The installed package also passed the existing independent JavaScript and type consumer smoke test.
-
-The attempt-2 native CLI report identifies three survivors.
-IDs 14 and 16 affect the non-buffer guard on unencoded file and stdin streams.
-The executable creates those streams directly, and the named-file, explicit-stdin, byte-limit and malformed UTF-8 tests exercise the supported input paths.
-[Node readable streams](https://nodejs.org/docs/latest-v22.x/api/stream.html#readablesetencodingencoding)
-
-The report-path variant is ID 74 and was killed in the native baseline.
-The third survivor, ID 75, changes the report read encoding from UTF-8 to the empty string.
-The native probe returned a Buffer for the empty encoding and confirmed byte equality with the same report read and written as UTF-8.
-The shipped report is generated as valid UTF-8, so both calls write the same bytes.
-[Node file system API](https://nodejs.org/docs/latest-v22.x/api/fs.html#fspromisesreadfilepath-options)
-
-Both focused CLI runs matched all six selected historical variants.
-The path control remained killed and the three historical survivors kept their native statuses.
-The scoped result of 50% returned exit 1 under the unchanged threshold.
-The prior-assertion report `slice-004-cli-baseline-focus.json` has SHA-256 `5cb9a25ffa2d2978b5e972709635442b36b52efd1c282f7586b91e1655b75921`.
-The strengthened-assertion report `slice-004-cli-focus.json` has SHA-256 `769d728682753d8be30b7ac06ced09e8d26cef95b02e012cfffe121dcb132868`.
-
-The focused CLI test passed all 28 cases.
-`npm test` passed 820 cases with one POSIX-only skip, and `npm run test:package` passed.
-For replay apply the same bootstrap, freshness and exit-status checks to `artifacts/mutation-cli/mutation.json` and use `test:mutation:cli`.
-Use the historical CLI report's ranges for IDs 14, 16, 74 and 75, converting columns as in the parser slice.
-The selected scoped rows are 2, 3, 4 and 5, respectively.
-
 ## SLICE-003 — Forward and reverse conversion
 
 The tests distinguish a valid table from a cell masquerading as a row, a recovered cell with a mismatched closer, and unknown inline names that resemble headings.
@@ -187,3 +147,82 @@ Select these historical library IDs:
 1643 1644 1648 1722 1723 1763 1764 1765 1834 1856 1861 1873 1885
 1915 1917 1923 1924 1925 1934 1938 1947 1948 3088 3651
 ```
+
+### Conversion review follow-up
+
+At the public MDAST boundary, the nested strong fixture exposes empty text nodes that top-level paragraph handling filters out.
+The renderer-count fixture places one explicit link beside the two literal addresses.
+The diagnostic still counts two.
+The focused follow-up matched all 16 historical rows and scored 93.75% with 15 kills and one survivor.
+Historical widget IDs 1915, 1917, 1934, 1938 and 1941 changed to `Killed`.
+ID 1940 remains grouped with the nonempty native text invariant.
+The fresh `slice-003-review-focus.json` report has SHA-256 `4a9b36fdf28c47126a40e22cd0297559bdd280bf1620a98125a48653c5c17e0a`.
+Replay on `80400ef9e977d89a54d8f51fc328ac33226245b8` with the same range conversion for historical IDs 557, 1915, 1917, 1934, 1938, 1940 and 1941.
+
+## SLICE-004 — CLI bytes and the installed command
+
+The source CLI now runs `coverage --format=json` in an empty temporary working directory and compares stdout with the complete packaged report source.
+The test checks exit 0 and empty stderr.
+The installed package also passed the existing independent JavaScript and type consumer smoke test.
+
+The attempt-2 native CLI report identifies three survivors.
+IDs 14 and 16 affect the non-buffer guard on unencoded file and stdin streams.
+The executable creates those streams directly.
+At the CLI checkpoint, the named-file case exercised a valid file.
+The exact-limit, over-limit and malformed UTF-8 cases used stdin.
+The review follow-up covers the same boundaries through a named file.
+[Node readable streams](https://nodejs.org/docs/latest-v22.x/api/stream.html#readablesetencodingencoding)
+
+The report-path variant is ID 74 and was killed in the native baseline.
+The third survivor, ID 75, changes the report read encoding from UTF-8 to the empty string.
+The native probe returned a Buffer for the empty encoding and confirmed byte equality with the same report read and written as UTF-8.
+The shipped report is generated as valid UTF-8, so both calls write the same bytes.
+[Node file system API](https://nodejs.org/docs/latest-v22.x/api/fs.html#fspromisesreadfilepath-options)
+
+Both focused CLI runs matched all six selected historical variants.
+The path control remained killed and the three historical survivors kept their native statuses.
+The scoped result of 50% returned exit 1 under the unchanged threshold.
+The prior-assertion report `slice-004-cli-baseline-focus.json` has SHA-256 `5cb9a25ffa2d2978b5e972709635442b36b52efd1c282f7586b91e1655b75921`.
+The strengthened-assertion report `slice-004-cli-focus.json` has SHA-256 `769d728682753d8be30b7ac06ced09e8d26cef95b02e012cfffe121dcb132868`.
+
+The focused CLI test passed all 28 cases.
+After the nested-widget follow-up, `npm test` passed 821 cases with one POSIX-only skip.
+The installed consumer smoke test passed.
+Replay the original CLI assertions from `86c9ebc66a6a528a6fd6d2cb35d23f7e1309a2aa` and the strengthened CLI assertion from `80400ef9e977d89a54d8f51fc328ac33226245b8`.
+Apply the same bootstrap, freshness and exit-status checks to `artifacts/mutation-cli/mutation.json` and use `test:mutation:cli`.
+Use the historical CLI report's ranges for IDs 14, 16, 74 and 75, converting columns as in the parser slice.
+The selected scoped rows are 2, 3, 4 and 5, respectively.
+
+## SLICE-005 — Local checks and hosted qualification
+
+The CLI review follow-up captures source and installed stdout as raw bytes and compares each with its own conformance file.
+Both checks require empty stderr and successful exit.
+The new named-file fixture covers the exact and exceeded UTF-8 byte limit and malformed input through the real command.
+All 29 focused CLI cases passed.
+
+The final product check ran on Windows with Node 26.14.0 and npm 12.2.2.
+Its inputs were `80400ef9e977d89a54d8f51fc328ac33226245b8` with the following reviewed test and harness changes:
+
+| Path                                | Tested Git blob                            |
+| ----------------------------------- | ------------------------------------------ |
+| `test/cli.test.js`                  | `a7c566d1e484c2b4b55fa234cd6bca089d6f4925` |
+| `scripts/test-package-consumers.js` | `fea4cdab1c5c74fa764281ee8d096686194ea49b` |
+
+`npm run check:product` passed with 847 coverage tests and one POSIX-only skip.
+The performance checks and installed JavaScript and type consumer smoke test passed.
+The product log is `artifacts/mutation-follow-up/qualification-80400ef-byte-review-product.log` with SHA-256 `9b3f9f426270ffdc342f1412e6f32828b02800555c6ef8301c287c53d1840995`.
+
+The six-variant CLI replay again recorded three native kills and three survivors.
+Historical CLI path variant 74 failed the raw stdout assertion.
+The three historical survivors retained their byte-stream and encoding dispositions.
+The fresh `slice-005-cli-byte-focus.json` report has SHA-256 `267ff01a70c06d44507479169ff1e175d8c71d5934eea7865a21e5e7cb40e56d`.
+Replay with the SLICE-004 selectors and the source test blob above.
+
+The focused checks record 65 distinct historical library IDs that changed to `Killed`.
+The original reports, status transitions and group membership remain traceable through the [disposition index](2026-12-08-steam-community-bbcode-mutation-dispositions.json).
+
+The maintainer deferred both full mutation profiles to GitHub Actions.
+The local library process started on `80400ef9e977d89a54d8f51fc328ac33226245b8` and was cancelled in progress before a full report was written.
+Its workers exited and the CLI profile had yet to start.
+The partial local log is `artifacts/mutation-follow-up/qualification-80400ef-mutation.log` with SHA-256 `b97049e996ca27fc7dde477c517b884f4aa93919b48469291c8b4df587b3cd05`.
+The next authorized hosted run owns both full 90% gates and full report reconciliation.

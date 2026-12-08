@@ -49,21 +49,26 @@ if (values["require-existing-output"])
   );
 else await mkdir(artifacts, { recursive: true });
 
-/** @param {string[]} args @param {string} cwd @param {string} [input] */
-function run(args, cwd, input = "", executable = process.execPath) {
+/** @param {string[]} args @param {string} cwd @param {string} [input] @param {string} [executable] */
+function runBytes(args, cwd, input = "", executable = process.execPath) {
   const result = spawnSync(executable, args, {
     cwd,
     input,
-    encoding: "utf8",
     windowsHide: true,
     maxBuffer: 32 * 1024 * 1024,
   });
   assert.equal(
     result.status,
     0,
-    result.error?.message ?? result.stdout + result.stderr,
+    result.error?.message ??
+      result.stdout.toString("utf8") + result.stderr.toString("utf8"),
   );
-  return result.stdout;
+  return result;
+}
+
+/** @param {string[]} args @param {string} cwd @param {string} [input] @param {string} [executable] */
+function run(args, cwd, input, executable) {
+  return runBytes(args, cwd, input, executable).stdout.toString("utf8");
 }
 
 const runtime = values.runtime ? resolve(values.runtime) : process.execPath;
@@ -293,11 +298,22 @@ try {
     runtime,
   );
   assert.equal(installedAdjacent, "&#x61;**_b_**_c_\n");
-  /** @type {{registryConstructCount: number}} */
-  const installedCoverage = JSON.parse(
-    run([cli, "coverage", "--format=json"], consumer, "", runtime),
+  const installedCoverage = runBytes(
+    [cli, "coverage", "--format=json"],
+    consumer,
+    "",
+    runtime,
   );
-  assert.equal(installedCoverage.registryConstructCount, 39);
+  assert.ok(
+    installedCoverage.stdout.equals(
+      await readFile(join(installed, "coverage.json")),
+    ),
+    "Installed CLI stdout must match its packaged conformance report bytes.",
+  );
+  assert.equal(installedCoverage.stderr.length, 0);
+  /** @type {{registryConstructCount: number}} */
+  const coverageReport = JSON.parse(installedCoverage.stdout.toString("utf8"));
+  assert.equal(coverageReport.registryConstructCount, 39);
   const contractRoot = new URL("../test/type-contracts/", import.meta.url);
   const contracts = (await readdir(contractRoot)).filter((name) =>
     name.endsWith(".mts"),

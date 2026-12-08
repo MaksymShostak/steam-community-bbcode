@@ -1,14 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmdirSync } from "node:fs";
+import {
+  mkdtempSync,
+  readFileSync,
+  rmdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 
 /** @param {string[]} args @param {string | Buffer} [input] @param {string} [cwd] */
-function cli(
+function cliBytes(
   args,
   input = "",
   cwd = fileURLToPath(new URL("../", import.meta.url)),
@@ -19,7 +25,6 @@ function cli(
     {
       input,
       cwd,
-      encoding: "utf8",
       windowsHide: true,
       timeout: 10000,
       maxBuffer: 4 * 1024 * 1024,
@@ -27,6 +32,16 @@ function cli(
   );
   assert.equal(result.error, undefined);
   return result;
+}
+
+/** @param {string[]} args @param {string | Buffer} [input] @param {string} [cwd] */
+function cli(args, input, cwd) {
+  const result = cliBytes(args, input, cwd);
+  return {
+    ...result,
+    stdout: result.stdout.toString("utf8"),
+    stderr: result.stderr.toString("utf8"),
+  };
 }
 
 test("CLI converts stdin without mixing diagnostic metadata into Markdown", () => {
@@ -107,6 +122,31 @@ test("CLI bounds UTF-8 input bytes before conversion and rejects malformed encod
   assert.match(invalid.stderr, /encod/iu);
 });
 
+test("CLI applies the byte limit and UTF-8 validation to a named file", (context) => {
+  const cwd = mkdtempSync(join(tmpdir(), "steam-bbcode-input-"));
+  const path = join(cwd, "source.bbcode");
+  context.after(() => {
+    rmSync(path, { force: true });
+    rmdirSync(cwd);
+  });
+  writeFileSync(path, "💙", { flag: "wx" });
+  const exact = cli(["to-gfm", "--max-input-bytes=4", path], "", cwd);
+  assert.equal(exact.status, 0);
+  assert.equal(exact.stdout, "💙\n");
+  assert.equal(exact.stderr, "");
+
+  const exceeded = cli(["to-gfm", "--max-input-bytes=3", path], "", cwd);
+  assert.equal(exceeded.status, 2);
+  assert.equal(exceeded.stdout, "");
+  assert.match(exceeded.stderr, /input.*byte/iu);
+
+  writeFileSync(path, Buffer.from([0xff]));
+  const invalid = cli(["to-gfm", path], "", cwd);
+  assert.equal(invalid.status, 2);
+  assert.equal(invalid.stdout, "");
+  assert.match(invalid.stderr, /encod/iu);
+});
+
 test("CLI retains literal output when strict fidelity rejects a bare widget destination", () => {
   const source = "See https://www.youtube.com/watch?v=fixture\\part";
   const ordinary = cli(["to-gfm"], source);
@@ -126,20 +166,22 @@ test("CLI retains literal output when strict fidelity rejects a bare widget dest
 test("CLI emits the shipped conformance report and selected forward profile", (context) => {
   const cwd = mkdtempSync(join(tmpdir(), "steam-bbcode-coverage-"));
   context.after(() => rmdirSync(cwd));
-  const coverage = cli(["coverage", "--format=json"], "", cwd);
+  const coverage = cliBytes(["coverage", "--format=json"], "", cwd);
   assert.equal(coverage.status, 0);
-  assert.equal(
-    coverage.stdout,
-    readFileSync(new URL("../coverage.json", import.meta.url), "utf8"),
+  assert.ok(
+    coverage.stdout.equals(
+      readFileSync(new URL("../coverage.json", import.meta.url)),
+    ),
+    "CLI stdout must match the shipped conformance report bytes.",
   );
   /** @type {{registryConstructCount: number, reverse: {executedCaseCount: number}}} */
-  const report = JSON.parse(coverage.stdout);
+  const report = JSON.parse(coverage.stdout.toString("utf8"));
   assert.equal(report.registryConstructCount, 39);
   assert.equal(report.reverse.executedCaseCount, 33);
-  assert.equal(coverage.stderr, "");
-  const defaultFormat = cli(["coverage"]);
+  assert.equal(coverage.stderr.length, 0);
+  const defaultFormat = cliBytes(["coverage"]);
   assert.equal(defaultFormat.status, 0);
-  assert.equal(defaultFormat.stdout, coverage.stdout);
+  assert.ok(defaultFormat.stdout.equals(coverage.stdout));
   const conversion = cli(
     ["to-gfm", "--profile=discussion", "--format=json"],
     "[b]B[/b]",

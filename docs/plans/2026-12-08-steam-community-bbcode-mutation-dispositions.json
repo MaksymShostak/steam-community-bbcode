@@ -7,7 +7,7 @@
     "attempt": 2,
     "reportSource": "aa6665b63818541a0379d4bf4807ce31bfa38553"
   },
-  "method": "IDs are from the attempt 2 native library report. Every row with a native status other than Killed belongs to one source-decision group. Killed is a native result. Attribute an assertion failure only when the evidence identifies one. Classifications refer to the current callers and locked native parser. Provisional classifications require evidence.",
+  "method": "The top-level library groups and scoped receipts use historicalLibrary.path. The groups and path control under historicalCli use historicalCli.path. Mutant IDs are specific to their native report. Every historical library row with a native status other than Killed belongs to one source-decision group. Killed is a native result. Attribute an assertion failure only when the evidence identifies one. Provisional classifications require evidence.",
   "counts": {
     "nonKilled": 478,
     "killed": 3542
@@ -1430,7 +1430,7 @@
         ],
         "classification": "equivalent-native-consumer",
         "behavior": "Require buffer chunks from unencoded CLI input streams",
-        "basis": "Only the unencoded named-file and stdin streams can reach the guard. Existing CLI process tests exercise both input paths and their UTF-8 limits."
+        "basis": "Only unencoded named-file and stdin streams can reach the guard. Process tests exercise valid, exact-limit, over-limit, and malformed UTF-8 inputs through both supported paths."
       },
       {
         "ids": [
@@ -1442,6 +1442,19 @@
       }
     ],
     "pathControlId": "74",
-    "scopedReceiptSha256": "769d728682753d8be30b7ac06ced09e8d26cef95b02e012cfffe121dcb132868"
+    "scopedReceiptSha256": "769d728682753d8be30b7ac06ced09e8d26cef95b02e012cfffe121dcb132868",
+    "byteReplay": {
+      "report": "artifacts/mutation-follow-up/native/slice-005-cli-byte-focus.json",
+      "sha256": "267ff01a70c06d44507479169ff1e175d8c71d5934eea7865a21e5e7cb40e56d",
+      "counts": {
+        "killed": 3,
+        "survived": 3
+      },
+      "pathControl": {
+        "historicalId": "74",
+        "scopedId": "4",
+        "assertion": "CLI stdout must match the shipped conformance report bytes."
+      }
+    }
   }
 }
