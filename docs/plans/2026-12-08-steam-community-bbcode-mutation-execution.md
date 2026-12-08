@@ -23,7 +23,8 @@ Of the earlier survivors, 43 became assertion kills, one became a timeout and 34
 
 The [plan's observed baseline](2026-12-08-steam-community-bbcode-mutation-testing-follow-up.md#observed-baseline) identifies all three hosted jobs and the emitter digests.
 Read each job with `gh api --allow-escape-sequences repos/MaksymShostak/steam-community-bbcode/actions/jobs/<job-id>/logs`.
-Find the `Evidence file:` entry ending in `mutation.json` and take the JSON body on the following log line.
+Find the `Evidence file:` entry whose `path` field is `artifacts/mutation-library/mutation.json` or `artifacts/mutation-cli/mutation.json` for the selected profile.
+Take the JSON body from the following log line.
 Remove the GitHub timestamp prefix and line delimiter, then verify the byte length and SHA-256 from the emitter before parsing.
 The [native reporter](../../scripts/report-ci-evidence.js) owns this envelope.
 
@@ -49,13 +50,21 @@ The existing refused-destination case still checks the separate URL policy throu
 - A narrower column selector emitted zero variants.
   Its report is retained as a selector diagnostic.
 
-To repeat the mutation evidence from the Workshop test checkpoint `85cfd10760394340425e52f19745e9b47f1450f4`, install its lockfile with npm and run the native profile with this selection:
+To repeat the mutation evidence, use the Workshop test checkpoint `85cfd10760394340425e52f19745e9b47f1450f4` and its declared toolchain.
+Run `npm run set-up:development` successfully first.
+This provisions the locked dependencies and pinned jq required by the Stryker dry run.
+
+If `artifacts/mutation-library/mutation.json` exists, retain its bytes and run identity in the evidence store and verify the retained digest before running the selector.
+The selector writes a new report at that native path, including when its scoped threshold fails.
+
+Run the native profile with this selection:
 
 ```powershell
 npm run test:mutation:library -- --mutate 'src/mdast/steam-url-widgets.js:52-52' --reporters clear-text,json
 ```
 
 In `artifacts/mutation-library/mutation.json`, locate the `Regex` variant at line 52 whose replacement is `/\d+$/u`.
-The original run recorded `Killed`, with the widget recognition test named in `statusReason` and its test ID under `killedBy`.
+The original run recorded `Killed`, with the widget recognition case named in `statusReason`.
+Resolve the `killedBy` ID through `testFiles` for file-level attribution.
 The retained local line report has SHA-256 `d37976f8fb4cb447a9f4a821c1cd6b3469004f2619efe6d4e57fb89085941b98`.
 Fresh reports record their own timings and digests.
