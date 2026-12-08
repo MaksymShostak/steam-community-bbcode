@@ -66,6 +66,7 @@ test("a Steam table projects a cell image and accepts layout whitespace", () => 
 for (const body of [
   "",
   "[td]Cell without a row[/td]",
+  "[td][th]A header inside a cell instead of a row[/th][/td]",
   "[tr][/tr]",
   "[tr][b]Inline tag instead of a cell[/b][/tr]",
   "[tr extra=1][th]A[/th][/tr]",
@@ -106,3 +107,46 @@ for (const body of [
     );
   });
 }
+
+test("a recovered cell with the wrong closer keeps the entire table literal", () => {
+  const source = "[table][tr][th]H[/td][/tr][/table]";
+  const result = steamCommunityBbcodeToMdast(source);
+  assert.equal(result.value.children.length, 1);
+  const [paragraph] = result.value.children;
+  assert.ok(paragraph?.type === "paragraph");
+  assert.deepEqual(
+    paragraph.children.map((node) =>
+      node.type === "text" ? node.value : node.type,
+    ),
+    [source],
+  );
+  assert.deepEqual(
+    result.diagnostics.map(({ code, sourceSpan }) => [
+      code,
+      sourceSpan?.start.offset,
+      sourceSpan?.end.offset,
+    ]),
+    [
+      ["STEAM_MISMATCHED_CLOSING_TAG", 11, 21],
+      ["STEAM_TABLE_STRUCTURE_PRESERVED", 0, 34],
+    ],
+  );
+});
+
+test("longer unknown names resembling headings remain literal within a valid table", () => {
+  for (const tag of ["prefixh1", "h1suffix"]) {
+    const literal = "[" + tag + "]H[/" + tag + "]";
+    const source = "[table][tr][th]" + literal + "[/th][/tr][/table]";
+    const result = steamCommunityBbcodeToMdast(source);
+    assert.equal(result.value.children.length, 1);
+    const [table] = result.value.children;
+    assert.ok(table?.type === "table");
+    const text = table.children[0]?.children[0]?.children[0];
+    assert.ok(text?.type === "text");
+    assert.equal(text.value, literal);
+    assert.deepEqual(
+      result.diagnostics.map(({ code }) => code),
+      ["STEAM_UNKNOWN_CONSTRUCT"],
+    );
+  }
+});

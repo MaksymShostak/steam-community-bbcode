@@ -1,0 +1,1282 @@
+{
+  "schemaVersion": 1,
+  "historicalLibrary": {
+    "path": "artifacts/mutation-follow-up/native/run-48011289348-attempt-2-library.json",
+    "sha256": "404cad32538e9995d7c30d800483ca5fb45aefe90be743487836ef8f7bbff5b8",
+    "run": 48011289348,
+    "attempt": 2,
+    "reportSource": "aa6665b63818541a0379d4bf4807ce31bfa38553"
+  },
+  "method": "IDs are from the attempt 2 native library report. Each row without an assertion kill belongs to one source-decision group. Classifications refer to the current callers and locked native parser. A fixture candidate or open classification remains provisional until supporting evidence is recorded.",
+  "counts": {
+    "nonKilled": 478,
+    "killed": 3542
+  },
+  "scopedReceipts": [
+    {
+      "slice": "SLICE-001",
+      "killedHistoricalIds": [
+        "1845"
+      ],
+      "sha256": "d37976f8fb4cb447a9f4a821c1cd6b3469004f2619efe6d4e57fb89085941b98"
+    },
+    {
+      "slice": "SLICE-002",
+      "killedHistoricalIds": [
+        "3509",
+        "3510",
+        "3441",
+        "3514",
+        "3546",
+        "3548",
+        "3527",
+        "3540",
+        "3549",
+        "3673",
+        "3569",
+        "3578",
+        "3737",
+        "3833",
+        "3691",
+        "3684",
+        "3686",
+        "3858",
+        "3859",
+        "3860",
+        "3861",
+        "3862",
+        "3863",
+        "3867",
+        "3961",
+        "3995",
+        "3966"
+      ],
+      "sha256": "8fe9a38f56a739e29001c16e1938baf6ea0edcc30797ff59b9d4f76641f12468"
+    },
+    {
+      "slice": "SLICE-003",
+      "killedHistoricalIds": [
+        "314",
+        "393",
+        "397",
+        "402",
+        "400",
+        "399",
+        "401",
+        "481",
+        "403",
+        "557",
+        "1504",
+        "1505",
+        "1527",
+        "1643",
+        "1644",
+        "1648",
+        "1722",
+        "1723",
+        "1763",
+        "1764",
+        "1765",
+        "1834",
+        "1856",
+        "1861",
+        "1873",
+        "1885",
+        "1923",
+        "1924",
+        "1925",
+        "1947",
+        "1948",
+        "3651"
+      ],
+      "sha256": "ed1358a9d750f1ccc869b8a58878b74ff54caa4dec1d40cb343490fa0c21bcf2"
+    }
+  ],
+  "groups": {
+    "src/steam/parse-steam-bbcode-syntax.js": [
+      {
+        "behavior": "HR token boundary",
+        "classification": "fixture-candidate",
+        "ids": [
+          "3324"
+        ],
+        "basis": "Original [hrish][b]x[/b][/hrish] is an independently paired unknown hrish with nested b and no diagnostics."
+      },
+      {
+        "behavior": "Track physical lines inside tokens",
+        "classification": "fixture-candidate",
+        "ids": [
+          "3339",
+          "3346",
+          "3373",
+          "3388",
+          "3402",
+          "3411"
+        ],
+        "basis": "Original [b]x[/b<CRLF>][i]y[/i] starts i at line 2 column 2 offset 10. [quote='a<CRLF>b']x[/quote][b]y[/b] starts b at line 2 column 13 offset 23. [code]x[/code<LF>][b]y[/b] and [noparse]x[/noparse<LF>][b]y[/b] start b on line 2 column 2 at offsets 15 and 21. Existing tests already check ordinary literal and code body line endings. Include newline inside noparse body for that token decision."
+      },
+      {
+        "behavior": "Vendor token names",
+        "classification": "native-internal-invariant",
+        "ids": [
+          "3341",
+          "3343",
+          "3348",
+          "3353",
+          "3358",
+          "3363",
+          "3368",
+          "3375",
+          "3380"
+        ],
+        "basis": "Grammar matches token constructors and categories; projection uses explicit labels or reads native child values. A renamed token can change native metadata and diagnostics on internal grammar errors. Public syntax has independent node names."
+      },
+      {
+        "behavior": "Lexer mode exit after header or opaque close",
+        "classification": "fixture-candidate",
+        "ids": [
+          "3351",
+          "3355",
+          "3360",
+          "3389",
+          "3403"
+        ],
+        "basis": "[b]x[/b][i]y[/i] retains two sibling tags; [code]X[/code][b]Y[/b] and [noparse]X[/noparse][b]Y[/b] retain the opaque node and normal sibling. Existing coverage for adjacent constructs warrants focused evidence before duplication."
+      },
+      {
+        "behavior": "Full lexer position tracking",
+        "classification": "equivalent",
+        "ids": [
+          "3422"
+        ],
+        "basis": "Locked Chevrotain lexer_public.js declares full position tracking by default and merges overrides."
+      },
+      {
+        "behavior": "Native document lexing or parsing failures",
+        "classification": "unresolved",
+        "ids": [
+          "3427",
+          "3710",
+          "3711",
+          "3712",
+          "3713",
+          "3714",
+          "3715"
+        ],
+        "basis": "Lexer modes and document alternatives appear total on ordinary strings and qualification asserts lossless recovery without native errors. No public counterexample was established. Keep lexical and syntactic routes distinct while completing the proof."
+      },
+      {
+        "behavior": "Count unmatched closing nodes and explain the node quota",
+        "classification": "fixture-candidate",
+        "ids": [
+          "3441",
+          "3569"
+        ],
+        "basis": "[/i][B]x[/b] accepts maxNodeCount 3 (one unmatched diagnostic) but max 2 yields empty children and one node-quota error mentioning maxNodeCount. A subsequent [b]x[/b] accepts at max 2 in the same process."
+      },
+      {
+        "behavior": "Ordering of opening and closing offsets",
+        "classification": "equivalent",
+        "ids": [
+          "3496"
+        ],
+        "basis": "Distinct nonempty tokens cannot start at the same offset. A missing closer maps to -1, smaller than every real opening offset."
+      },
+      {
+        "behavior": "Enter, release and report ordinary and specialized construct depth",
+        "classification": "fixture-candidate",
+        "ids": [
+          "3509",
+          "3510",
+          "3514",
+          "3527",
+          "3540",
+          "3578"
+        ],
+        "basis": "[b]x[/b][i]y[/i] keeps its two siblings at maxNestingDepth 1. Nest each of [code]x[/code], [noparse]x[/noparse], [hr] inside b; each accepts at 2, yields only max-depth error with empty children at 1, then same-process adjacent ordinary tags still accept at 1."
+      },
+      {
+        "behavior": "Match only an HR closer in the optional close slot",
+        "classification": "fixture-candidate",
+        "ids": [
+          "3546",
+          "3548",
+          "3549"
+        ],
+        "basis": "[hr][/i][b]x[/b] has raw sibling slices [hr], [/i], and [b]x[/b]. Only the unmatched closer diagnostic spans [4,8). Existing tests cover recognized optional HR closer."
+      },
+      {
+        "behavior": "Internal CST rule names and named CST coordinates",
+        "classification": "native-internal-invariant",
+        "ids": [
+          "3537",
+          "3580",
+          "3583"
+        ],
+        "basis": "HR uses the generic tag projection and opening-token label. The element looks up its single alternative by child value. Named-attribute root name/location is unused by its adapter. Chevrotain retains recovery false with an empty options object."
+      },
+      {
+        "behavior": "Reject malformed input in named-attribute adapter",
+        "classification": "unresolved",
+        "ids": [
+          "3581",
+          "3617"
+        ],
+        "basis": "The public caller passes a lexer-bounded header excluding its unquoted close. The adapter rejects recorded recognition errors even when recovery produces a CST. Review internal explicit malformed-header semantics separately before classifying. Existing video tests cover missing values and malformed assignments."
+      },
+      {
+        "behavior": "Collect every token in an unquoted named value",
+        "classification": "fixture-candidate",
+        "ids": [
+          "3609",
+          "3610",
+          "3611",
+          "3651"
+        ],
+        "basis": "Public MDAST [video mp4=https://example.org/clip.mp4?a=1&b=2][/video] yields steamEmbeddedMedia with the exact source URL and no diagnostics. Existing test quotes the query value; its unquoted example lacks equals fragments."
+      },
+      {
+        "behavior": "Project a successful named assignment",
+        "classification": "native-internal-invariant",
+        "ids": [
+          "3626",
+          "3629",
+          "3633",
+          "3636",
+          "3638",
+          "3642",
+          "3645",
+          "3649"
+        ],
+        "basis": "After no parser errors, an assignment is a native subrule with a required name token and either a quoted token or at least one unquoted token labeled value. Invalid parses exit before projection."
+      },
+      {
+        "behavior": "UTF-16 size fast path before UTF-8 count",
+        "classification": "equivalent",
+        "ids": [
+          "3665"
+        ],
+        "basis": "UTF-8 byte length is at least the UTF-16 code-unit count, including surrogate pairs and fallback encoding of lone surrogates. Removing this branch leaves the acceptance condition but causes unnecessary encoding."
+      },
+      {
+        "behavior": "Empty native tokens before lexing over-byte input",
+        "classification": "fixture-candidate",
+        "ids": [
+          "3673"
+        ],
+        "basis": "Only native qualification exposes tokens. It already checks UTF-8 bytes 3/4 for an emoji. Extend rejected-at-3 to assert empty tokens, no CST and no child syntax if protecting the stage boundary."
+      },
+      {
+        "behavior": "Reset and index only normalized closing-token names per document",
+        "classification": "fixture-candidate",
+        "ids": [
+          "3684",
+          "3686",
+          "3691"
+        ],
+        "basis": "First [Future][i]x[/i][/FUTURE ] is one future tag with nested i. Then [Future][i]x[/i] yields independent future and i siblings with no diagnostics. [future]aafuturez[b]x[/b] yields three siblings, never a body on future."
+      },
+      {
+        "behavior": "Propagate unexpected failures separately from resource rejection",
+        "classification": "unresolved",
+        "ids": [
+          "3698"
+        ],
+        "basis": "Current explicit action throws SteamResourceLimitError in the try body and ordinary native recognition errors follow their own path. Unexpected library exceptions may distinguish the filter; no accepted public input or supported injection seam established."
+      },
+      {
+        "behavior": "Successful native document CST",
+        "classification": "native-internal-invariant",
+        "ids": [
+          "3705",
+          "3753",
+          "3754"
+        ],
+        "basis": "The document RULE returns its CST even when empty. Resource errors return before projection and structure inspection. A native failure suppressing CST remains dependent on the unresolved native-error route."
+      },
+      {
+        "behavior": "Require a header opener before charging its bytes",
+        "classification": "native-internal-invariant",
+        "ids": [
+          "3726"
+        ],
+        "basis": "Attribute modes can emit header endings only after an opener has started counting; completion exits that mode and clears the range."
+      },
+      {
+        "behavior": "Explain bounded UTF-8 attribute overflow",
+        "classification": "fixture-candidate",
+        "ids": [
+          "3737"
+        ],
+        "basis": "[code=é]X[/code] accepts at 3 bytes and at 2 yields only max-attribute diagnostic with no partial tree. Require maxAttributeBytes in the explanation, then parse again. Ordinary and unfinished header byte outcomes already have tests."
+      },
+      {
+        "behavior": "Dense structure inspection stack",
+        "classification": "equivalent",
+        "ids": [
+          "3762",
+          "3767"
+        ],
+        "basis": "The relaxed loop triggers only an extra pop stopped by the intact guard. Removing the pop guard alone leaves a dense stack under pending.length > 0."
+      },
+      {
+        "behavior": "Explain closers with source spelling",
+        "classification": "fixture-candidate",
+        "ids": [
+          "3820",
+          "3833"
+        ],
+        "basis": "[b]X[/i][b]Y[/b] gives one mismatch diagnostic naming both ends and span [0,8). [hr][/i][b]x[/b] gives one unmatched message naming [/i] with span [4,8)."
+      },
+      {
+        "behavior": "Omit fabricated coordinates for the empty native header rule",
+        "classification": "fixture-candidate",
+        "ids": [
+          "3858",
+          "3859",
+          "3860",
+          "3861",
+          "3862",
+          "3863",
+          "3867"
+        ],
+        "basis": "Input [b creates an empty tagHeaderTail with all six coordinates -1. Public unclosed-header diagnostic has no span while unclosed-tag covers [0,2). Listed variants remove or neutralize negative-start rejection for -1."
+      },
+      {
+        "behavior": "Reject absent, partial, nonfinite, reversed or out-of-range native coordinates",
+        "classification": "native-internal-invariant",
+        "ids": [
+          "3837",
+          "3839",
+          "3840",
+          "3841",
+          "3842",
+          "3843",
+          "3844",
+          "3845",
+          "3846",
+          "3847",
+          "3849",
+          "3851",
+          "3853",
+          "3855",
+          "3865",
+          "3866",
+          "3870",
+          "3873",
+          "3874"
+        ],
+        "basis": "Tracked tokens and selected CST rules normally have finite inclusive windows. Reachable empty header uses finite -1 coordinates and the retained negative-start check rejects it. The document sentinel is not projected, and no supported caller inputs native coordinates. Unusual metadata from native error recovery remains unresolved above."
+      },
+      {
+        "behavior": "Grammar-produced token labels, alternatives, headers and spans",
+        "classification": "native-internal-invariant",
+        "ids": [
+          "3893",
+          "3923",
+          "3926",
+          "3928",
+          "3936",
+          "3939",
+          "3940",
+          "3941",
+          "3942",
+          "3948",
+          "4007",
+          "4009"
+        ],
+        "basis": "Each element has one declared alternative, every tag goes through its opening token and named header-tail subrule, and queried token labels have only terminal children. Nonempty matched entries have positions. No package caller supplies a CST."
+      },
+      {
+        "behavior": "Expose header completion, normalized closer and opaque body",
+        "classification": "fixture-candidate",
+        "ids": [
+          "3961",
+          "3966",
+          "3995"
+        ],
+        "basis": "[b has headerClosed false, [Future][i]x[/i][/FUTURE ] gives closingTagName future, and [code][/code][noparse][/noparse] has two opaque nodes with empty bodies."
+      },
+      {
+        "behavior": "Native grammar and parser contract; owned by SLICE-002",
+        "classification": "needs-runner-diagnosis",
+        "ids": [
+          "3308",
+          "3313",
+          "3314",
+          "3319",
+          "3320",
+          "3325",
+          "3326",
+          "3331",
+          "3332",
+          "3340",
+          "3342",
+          "3328",
+          "3347",
+          "3349",
+          "3352",
+          "3356",
+          "3357",
+          "3361",
+          "3362",
+          "3365",
+          "3367",
+          "3374",
+          "3377",
+          "3379",
+          "3381",
+          "3384",
+          "3390",
+          "3398",
+          "3404",
+          "3413",
+          "3420",
+          "3421",
+          "3423",
+          "3424",
+          "3425",
+          "3428",
+          "3432",
+          "3433",
+          "3434",
+          "3435",
+          "3438",
+          "3446",
+          "3450",
+          "3451",
+          "3452",
+          "3453",
+          "3454",
+          "3455",
+          "3456",
+          "3457",
+          "3458",
+          "3459",
+          "3460",
+          "3461",
+          "3462",
+          "3463",
+          "3468",
+          "3469",
+          "3470",
+          "3472",
+          "3471",
+          "3473",
+          "3474",
+          "3475",
+          "3476",
+          "3478",
+          "3477",
+          "3483",
+          "3501",
+          "3505",
+          "3512",
+          "3515",
+          "3525",
+          "3528",
+          "3538",
+          "3541",
+          "3544",
+          "3579",
+          "3582",
+          "3586",
+          "3587",
+          "3589",
+          "3596",
+          "3597",
+          "3600",
+          "3602",
+          "3603",
+          "3604",
+          "3605",
+          "3608",
+          "3764"
+        ]
+      }
+    ],
+    "src/steam/parse-steam-bbcode.js": [
+      {
+        "behavior": "Explain rejected dialect profiles to package consumers",
+        "classification": "fixture-candidate",
+        "ids": [
+          "4049"
+        ],
+        "basis": "Unknown profile throws RangeError with message naming the dialect profile. Existing parser contract matches only error class."
+      },
+      {
+        "behavior": "Recognize only parser-issued result objects",
+        "classification": "equivalent",
+        "ids": [
+          "4060",
+          "4061",
+          "4062",
+          "4065"
+        ],
+        "basis": "Every issued WeakSet member is a result object. Relaxing type and null prechecks leaves the membership decision unchanged."
+      }
+    ],
+    "src/steam/primary-tag-attribute.js": [
+      {
+        "behavior": "Reject malformed and preserve valid positional quoting",
+        "classification": "equivalent",
+        "ids": [
+          "4079",
+          "4081"
+        ],
+        "basis": "Matching delimiter pairs still enter the same branch. An unmatched delimiter returns undefined through quoted-body validation or the unquoted quote-presence check. Fully unquoted values are unaffected."
+      },
+      {
+        "behavior": "Use the present opening quote",
+        "classification": "native-internal-invariant",
+        "ids": [
+          "4096"
+        ],
+        "basis": "The branch has proven the first character to be a quote, so the nullish fallback is unreachable for a string."
+      }
+    ],
+    "src/gfm/lower-steam-mdast.js": [
+      {
+        "behavior": "Missing registry definition for a known lowering target",
+        "classification": "fixed-invariant",
+        "ids": [
+          "249",
+          "247"
+        ]
+      },
+      {
+        "behavior": "Join target diagnostics to the exact original construct occurrence",
+        "classification": "needs-evidence",
+        "ids": [
+          "260",
+          "264",
+          "265"
+        ]
+      },
+      {
+        "behavior": "Lower inline extension metadata and preserve nested phrasing",
+        "classification": "needs-evidence",
+        "ids": [
+          "314"
+        ]
+      },
+      {
+        "behavior": "Preserve media, spoiler or attributed quote target policy",
+        "classification": "needs-evidence",
+        "ids": [
+          "393",
+          "397",
+          "399",
+          "400",
+          "401",
+          "402",
+          "403"
+        ]
+      },
+      {
+        "behavior": "Preserve block quote, heading and table target structure",
+        "classification": "needs-runner-diagnosis",
+        "ids": [
+          "433"
+        ]
+      },
+      {
+        "behavior": "Preserve block quote, heading and table target structure",
+        "classification": "needs-evidence",
+        "ids": [
+          "449",
+          "455"
+        ]
+      },
+      {
+        "behavior": "Split paragraphs around promoted inline content",
+        "classification": "needs-evidence",
+        "ids": [
+          "481",
+          "464"
+        ]
+      },
+      {
+        "behavior": "Preserve valid root block structure and lower synthetic node alternatives",
+        "classification": "needs-evidence",
+        "ids": [
+          "509",
+          "519",
+          "520",
+          "506",
+          "508"
+        ]
+      }
+    ],
+    "src/mdast/steam-bbcode-to-mdast.js": [
+      {
+        "behavior": "Literal text and unknown source declaration",
+        "classification": "needs-evidence",
+        "ids": [
+          "639",
+          "651"
+        ]
+      },
+      {
+        "behavior": "Preserve link and image semantics, including nested-link refusal and diagnostics",
+        "classification": "needs-evidence",
+        "ids": [
+          "757",
+          "696",
+          "697",
+          "719",
+          "698",
+          "733",
+          "739",
+          "737",
+          "755",
+          "763",
+          "764",
+          "766",
+          "767",
+          "768",
+          "769",
+          "774"
+        ]
+      },
+      {
+        "behavior": "Trim only ordinary ASCII block-adjacent layout without dropping opaque or nonbreaking text",
+        "classification": "candidate",
+        "ids": [
+          "1250",
+          "1228",
+          "1229",
+          "1235",
+          "1232",
+          "1233",
+          "1239",
+          "1240",
+          "1242",
+          "1246",
+          "1247",
+          "1248",
+          "1249",
+          "1254",
+          "1265",
+          "1274",
+          "1281",
+          "1284",
+          "1286",
+          "1288",
+          "1289",
+          "1290",
+          "1293",
+          "1309",
+          "1314"
+        ]
+      },
+      {
+        "behavior": "Coverage accounting and original diagnostic positions through preservation",
+        "classification": "needs-runner-diagnosis",
+        "ids": [
+          "611",
+          "609",
+          "617",
+          "622",
+          "637",
+          "638"
+        ]
+      },
+      {
+        "behavior": "Coverage accounting and original diagnostic positions through preservation",
+        "classification": "needs-evidence",
+        "ids": [
+          "610",
+          "618",
+          "616",
+          "626",
+          "625",
+          "629",
+          "633",
+          "635",
+          "636"
+        ]
+      },
+      {
+        "behavior": "Preserve preview-image qualification and source metadata",
+        "classification": "candidate",
+        "ids": [
+          "655",
+          "656",
+          "657",
+          "658",
+          "659",
+          "662",
+          "690"
+        ]
+      },
+      {
+        "behavior": "Honor opaque noparse content versus malformed source",
+        "classification": "needs-evidence",
+        "ids": [
+          "800",
+          "796",
+          "797"
+        ]
+      },
+      {
+        "behavior": "Retain color metadata and preserve malformed attributes",
+        "classification": "needs-evidence",
+        "ids": [
+          "825",
+          "827",
+          "815",
+          "828",
+          "829",
+          "836",
+          "843"
+        ]
+      },
+      {
+        "behavior": "Preserve inline mark type and unknown syntax",
+        "classification": "needs-evidence",
+        "ids": [
+          "850"
+        ]
+      },
+      {
+        "behavior": "Preserve inline mark type and unknown syntax",
+        "classification": "needs-runner-diagnosis",
+        "ids": [
+          "881"
+        ]
+      },
+      {
+        "behavior": "Preserve renderer-token diagnostic spans and widget occurrences",
+        "classification": "candidate",
+        "ids": [
+          "916",
+          "918",
+          "919",
+          "931",
+          "941",
+          "937",
+          "938"
+        ]
+      },
+      {
+        "behavior": "Preserve list ownership, rows of items and literal unowned text",
+        "classification": "needs-evidence",
+        "ids": [
+          "964",
+          "974",
+          "989"
+        ]
+      },
+      {
+        "behavior": "Retain opaque code and quote author/comment metadata",
+        "classification": "needs-evidence",
+        "ids": [
+          "997",
+          "1012",
+          "1013",
+          "1014",
+          "1015",
+          "1016",
+          "1017",
+          "1020",
+          "1023",
+          "1032",
+          "1036",
+          "1041",
+          "1046",
+          "1028"
+        ]
+      },
+      {
+        "behavior": "Require a well-formed media block and preserve fallback source",
+        "classification": "needs-evidence",
+        "ids": [
+          "1052",
+          "1053",
+          "1054",
+          "1055",
+          "1056",
+          "1060"
+        ]
+      },
+      {
+        "behavior": "Project valid native table and preserve refused table diagnostics",
+        "classification": "needs-evidence",
+        "ids": [
+          "1136"
+        ]
+      },
+      {
+        "behavior": "Preserve block options and source positions for lists and headings",
+        "classification": "needs-evidence",
+        "ids": [
+          "1174",
+          "1221"
+        ]
+      },
+      {
+        "behavior": "Preserve block options and source positions for lists and headings",
+        "classification": "needs-runner-diagnosis",
+        "ids": [
+          "1193",
+          "1194"
+        ]
+      },
+      {
+        "behavior": "Trim only ordinary ASCII block-adjacent layout without dropping opaque or nonbreaking text",
+        "classification": "needs-runner-diagnosis",
+        "ids": [
+          "1238"
+        ]
+      },
+      {
+        "behavior": "Return conversion contract and admit only applicable issued parsed input",
+        "classification": "needs-evidence",
+        "ids": [
+          "1324",
+          "1326"
+        ]
+      },
+      {
+        "behavior": "Require valid paired syntax and independently copy positions",
+        "classification": "needs-evidence",
+        "ids": [
+          "1402"
+        ]
+      }
+    ],
+    "src/mdast/steam-renderer-text.js": [
+      {
+        "behavior": "Missing internal registry entry for one of two built-in renderer tokens",
+        "classification": "fixed-invariant",
+        "ids": [
+          "1589",
+          "1587"
+        ]
+      }
+    ],
+    "src/steam/gfm-to-steam-bbcode.js": [
+      {
+        "behavior": "Keep unsupported source spans and inventory original descendants",
+        "classification": "needs-evidence",
+        "ids": [
+          "3075",
+          "3065",
+          "3066",
+          "3068",
+          "3069",
+          "3070",
+          "3072",
+          "3091"
+        ]
+      },
+      {
+        "behavior": "Apply input-byte limit before conversion",
+        "classification": "needs-evidence",
+        "ids": [
+          "3019"
+        ]
+      },
+      {
+        "behavior": "Count actual Markdown tree nodes and nesting",
+        "classification": "needs-runner-diagnosis",
+        "ids": [
+          "3027"
+        ]
+      },
+      {
+        "behavior": "Count actual Markdown tree nodes and nesting",
+        "classification": "needs-evidence",
+        "ids": [
+          "3030"
+        ]
+      },
+      {
+        "behavior": "Account for UTF-8 bytes before accepting an output fragment",
+        "classification": "needs-evidence",
+        "ids": [
+          "3053"
+        ]
+      },
+      {
+        "behavior": "Keep unsupported source spans and inventory original descendants",
+        "classification": "needs-runner-diagnosis",
+        "ids": [
+          "3088"
+        ]
+      },
+      {
+        "behavior": "Preserve ordered list start policy and existing supported list rendering",
+        "classification": "needs-evidence",
+        "ids": [
+          "3180",
+          "3179"
+        ]
+      },
+      {
+        "behavior": "Preserve documented image/link conversion and refused source",
+        "classification": "needs-evidence",
+        "ids": [
+          "3233"
+        ]
+      },
+      {
+        "behavior": "Preserve entire unsupported reverse table shape",
+        "classification": "needs-evidence",
+        "ids": [
+          "3260",
+          "3270"
+        ]
+      },
+      {
+        "behavior": "Return resource refusal without partial accepted output",
+        "classification": "needs-evidence",
+        "ids": [
+          "3296"
+        ]
+      }
+    ],
+    "src/gfm/canonical-phrasing.js": [
+      {
+        "behavior": "Preserve paragraph boundaries while splitting source spans",
+        "classification": "needs-evidence",
+        "ids": [
+          "63",
+          "67",
+          "76"
+        ]
+      },
+      {
+        "behavior": "Preserve repeated presentation and slash-free text/opaque run offsets",
+        "classification": "needs-evidence",
+        "ids": [
+          "124",
+          "118",
+          "122"
+        ]
+      },
+      {
+        "behavior": "Preserve adjacent formatting and link identity while assembling text runs",
+        "classification": "needs-evidence",
+        "ids": [
+          "139",
+          "142",
+          "146",
+          "149",
+          "153",
+          "154",
+          "150",
+          "151",
+          "169",
+          "168",
+          "177",
+          "182",
+          "195"
+        ]
+      },
+      {
+        "behavior": "Preserve adjacent formatting and link identity while assembling text runs",
+        "classification": "needs-runner-diagnosis",
+        "ids": [
+          "156",
+          "172"
+        ]
+      }
+    ],
+    "src/gfm/renderer-autolink-diagnostics.js": [
+      {
+        "behavior": "Diagnose renderer-added links without changing canonical Markdown",
+        "classification": "needs-evidence",
+        "ids": [
+          "556",
+          "557"
+        ]
+      },
+      {
+        "behavior": "Diagnose renderer-added links without changing canonical Markdown",
+        "classification": "needs-runner-diagnosis",
+        "ids": [
+          "553"
+        ]
+      }
+    ],
+    "src/mdast/steam-media-attributes.js": [
+      {
+        "behavior": "Image URL mode and a different non-link mode take the same guard path",
+        "classification": "fixed-invariant",
+        "ids": [
+          "1463"
+        ]
+      },
+      {
+        "behavior": "Link-only scheme distinction at video source; supported MP4 contract does not explicitly settle generic mailto",
+        "classification": "needs-owner-decision",
+        "ids": [
+          "1457"
+        ]
+      }
+    ],
+    "src/mdast/steam-preview-image-attributes.js": [
+      {
+        "behavior": "Reject prefix- and suffix-contaminated numeric Steam image identifiers",
+        "classification": "candidate",
+        "ids": [
+          "1505",
+          "1504"
+        ]
+      },
+      {
+        "behavior": "Image URL mode and a different non-link mode take the same guard path",
+        "classification": "fixed-invariant",
+        "ids": [
+          "1520"
+        ]
+      },
+      {
+        "behavior": "Refuse extra preview-image fields rather than silently dropping metadata",
+        "classification": "candidate",
+        "ids": [
+          "1527"
+        ]
+      }
+    ],
+    "src/mdast/steam-table-structure.js": [
+      {
+        "behavior": "Require a real row tag with otherwise valid cell structure",
+        "classification": "candidate",
+        "ids": [
+          "1644",
+          "1643",
+          "1645",
+          "1648"
+        ]
+      },
+      {
+        "behavior": "Visit each actual cell child and accept defined phrasing or literal unknown text",
+        "classification": "needs-runner-diagnosis",
+        "ids": [
+          "1674"
+        ]
+      },
+      {
+        "behavior": "Require correct header/body cell identity",
+        "classification": "needs-evidence",
+        "ids": [
+          "1661"
+        ]
+      },
+      {
+        "behavior": "Visit each actual cell child and accept defined phrasing or literal unknown text",
+        "classification": "needs-evidence",
+        "ids": [
+          "1677",
+          "1678",
+          "1688"
+        ]
+      },
+      {
+        "behavior": "Preserve literal table if cell contains nested structural blocks",
+        "classification": "needs-evidence",
+        "ids": [
+          "1710",
+          "1712"
+        ]
+      },
+      {
+        "behavior": "Preserve literal table if cell contains a thematic break; existing fixture should distinguish",
+        "classification": "needs-evidence",
+        "ids": [
+          "1719",
+          "1721"
+        ]
+      },
+      {
+        "behavior": "Require whole heading name; preserve heading-like unknown tags inside cells",
+        "classification": "candidate",
+        "ids": [
+          "1722",
+          "1723"
+        ]
+      },
+      {
+        "behavior": "Previously selected first row exists whenever row count is nonzero",
+        "classification": "fixed-invariant",
+        "ids": [
+          "1745"
+        ]
+      },
+      {
+        "behavior": "Treat only ASCII text as inter-row and inter-cell layout",
+        "classification": "needs-evidence",
+        "ids": [
+          "1752"
+        ]
+      },
+      {
+        "behavior": "Refuse mismatched recovered row or cell pairs; headerClosed condition needs separate reachability",
+        "classification": "candidate",
+        "ids": [
+          "1763",
+          "1764",
+          "1765"
+        ]
+      }
+    ],
+    "src/mdast/steam-url-widgets.js": [
+      {
+        "behavior": "Scanner recognition and preprocessing retain literal non-widget text",
+        "classification": "needs-evidence",
+        "ids": [
+          "1771",
+          "1772",
+          "1773",
+          "1774",
+          "1776"
+        ]
+      },
+      {
+        "behavior": "Require a supported parsed host/protocol and reject unrelated URL spellings",
+        "classification": "needs-evidence",
+        "ids": [
+          "1779",
+          "1780",
+          "1781",
+          "1782",
+          "1783",
+          "1784",
+          "1786"
+        ]
+      },
+      {
+        "behavior": "Scanner recognition and preprocessing retain literal non-widget text",
+        "classification": "needs-runner-diagnosis",
+        "ids": [
+          "1775"
+        ]
+      },
+      {
+        "behavior": "Recognize complete numeric Workshop item id; preserve partial numeric spelling",
+        "classification": "candidate",
+        "ids": [
+          "1834",
+          "1851",
+          "1845"
+        ]
+      },
+      {
+        "behavior": "Recognize Steam inventory URLs only on documented paths",
+        "classification": "needs-evidence",
+        "ids": [
+          "1856",
+          "1861"
+        ]
+      },
+      {
+        "behavior": "Recognize documented Vimeo/Sketchfab path and reject near misses",
+        "classification": "needs-evidence",
+        "ids": [
+          "1873",
+          "1885"
+        ]
+      },
+      {
+        "behavior": "Retain literal unmatched or unqualified URL and count widget coverage only when recognized",
+        "classification": "needs-evidence",
+        "ids": [
+          "1905",
+          "1908",
+          "1896",
+          "1898"
+        ]
+      },
+      {
+        "behavior": "Report refused positions and preserve ordinary text before a widget",
+        "classification": "candidate",
+        "ids": [
+          "1915",
+          "1917",
+          "1923",
+          "1924",
+          "1925"
+        ]
+      },
+      {
+        "behavior": "Preserve adjacent/trailing text and spans after recognition",
+        "classification": "candidate",
+        "ids": [
+          "1940",
+          "1941",
+          "1934",
+          "1938",
+          "1947",
+          "1948"
+        ]
+      }
+    ],
+    "src/security/resource-url.js": [
+      {
+        "behavior": "Native URL normalization and shared destination policy behavior",
+        "classification": "needs-evidence",
+        "ids": [
+          "2033"
+        ]
+      }
+    ],
+    "src/steam/construct-definition.js": [
+      {
+        "behavior": "Registry lookups must preserve mapped tag/renderer identity and unknown handling",
+        "classification": "needs-evidence",
+        "ids": [
+          "2054",
+          "2058"
+        ]
+      }
+    ],
+    "src/steam/encode-steam-literal.js": [
+      {
+        "behavior": "Preserve exact reverse literal spelling and bounded segmentation",
+        "classification": "needs-runner-diagnosis",
+        "ids": [
+          "2947",
+          "2965",
+          "2966",
+          "2970",
+          "2967"
+        ]
+      },
+      {
+        "behavior": "Preserve exact reverse literal spelling and bounded segmentation",
+        "classification": "needs-evidence",
+        "ids": [
+          "2945",
+          "2953",
+          "2955"
+        ]
+      }
+    ],
+    "src/steam/source-text-position-cursor.js": [
+      {
+        "behavior": "Preserve UTF-16 offsets, line and column across CR, CRLF and consecutive renderer candidates",
+        "classification": "candidate",
+        "ids": [
+          "4160",
+          "4163",
+          "4162",
+          "4167",
+          "4168",
+          "4170"
+        ]
+      },
+      {
+        "behavior": "Preserve UTF-16 offsets, line and column across CR, CRLF and consecutive renderer candidates",
+        "classification": "needs-runner-diagnosis",
+        "ids": [
+          "4171",
+          "4152",
+          "4153"
+        ]
+      }
+    ]
+  }
+}

@@ -7,12 +7,13 @@ import { gfm } from "micromark-extension-gfm";
 import { steamCommunityBbcodeToGfm } from "../src/index.js";
 import { rendererAutolinkDiagnostics } from "../src/gfm/renderer-autolink-diagnostics.js";
 
+const syntax = gfmFromMarkdown().map(
+  ({ transforms: _rendererTransforms, ...extension }) => extension,
+);
+
 test("literal URL escaping survives syntax parsing and reports additional GitHub autolinking", () => {
   const source = "[noparse]https://example.org/path[/noparse]";
   const result = steamCommunityBbcodeToGfm(source);
-  const syntax = gfmFromMarkdown().map(
-    ({ transforms: _rendererTransforms, ...extension }) => extension,
-  );
   const parsed = fromMarkdown(result.value, {
     extensions: [gfm()],
     mdastExtensions: syntax,
@@ -43,6 +44,27 @@ test("literal URL escaping survives syntax parsing and reports additional GitHub
       (d) => d.code === "GFM_RENDERER_AUTOLINK_POSSIBLE",
     ),
   );
+});
+
+test("the renderer warning counts only the literal addresses", () => {
+  const source = "See https://example.org/a and https://example.net/b today.";
+  const result = steamCommunityBbcodeToGfm(source);
+  const [paragraph] = fromMarkdown(result.value, {
+    extensions: [gfm()],
+    mdastExtensions: syntax,
+  }).children;
+  assert.ok(paragraph?.type === "paragraph");
+  assert.deepEqual(
+    paragraph.children.map((node) =>
+      node.type === "text" ? node.value : node.type,
+    ),
+    [source],
+  );
+  assert.deepEqual(
+    result.diagnostics.map(({ code, scope }) => [code, scope]),
+    [["GFM_RENDERER_AUTOLINK_POSSIBLE", "input"]],
+  );
+  assert.match(result.diagnostics[0]?.message ?? "", /\b2 literal address/);
 });
 
 /** @type {[string, boolean][]} */

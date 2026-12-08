@@ -83,7 +83,8 @@ test("a right-thumb YouTube preview preserves the preview layout", () => {
 });
 
 test("a video preserves explicit autoplay without adding a poster", () => {
-  const source = "[video mp4=https://example.org/clip.mp4 autoplay=1][/video]";
+  const source =
+    "[video mp4=https://example.org/clip.mp4?a=1&b=2 autoplay=1][/video]";
   const result = steamCommunityBbcodeToMdast(source, {
     profile: "ugc-description",
   });
@@ -92,6 +93,7 @@ test("a video preserves explicit autoplay without adding a poster", () => {
     media?.type === "steamEmbeddedMedia" && media.mediaKind === "video",
   );
   assert.equal(media.autoplay, true);
+  assert.equal(media.source, "https://example.org/clip.mp4?a=1&b=2");
   assert.ok(!("poster" in media));
   assert.deepEqual(result.diagnostics, []);
 });

@@ -9,7 +9,8 @@ import { fromMarkdown } from "mdast-util-from-markdown";
 import { gfmFromMarkdown } from "mdast-util-gfm";
 import { gfm } from "micromark-extension-gfm";
 
-for (const [kind, url] of [
+/** @type {[string, string][]} */
+const widgetCases = [
   ["youtube-widget", "https://www.youtube.com/watch?v=tax4e4hBBZc"],
   ["youtube-widget", "http://youtube.com/watch?v=tax4e4hBBZc"],
   ["youtube-widget", "https://youtu.be/A_b-19"],
@@ -29,17 +30,40 @@ for (const [kind, url] of [
   ["vimeo-widget", "https://vimeo.com/123/"],
   ["sketchfab-widget", "https://sketchfab.com/3d-models/example"],
   ["sketchfab-widget", "https://sketchfab.com/3d-models/example/"],
-]) {
+];
+
+for (const [kind, url] of widgetCases) {
   test(`a plain ${kind} URL retains its link destination and accounts for widget loss`, () => {
     const source = `😀 *literal*\r\n(${url}).`;
     const semantic = steamCommunityBbcodeToMdast(source);
     const paragraph = semantic.value.children[0];
     assert.ok(paragraph?.type === "paragraph");
-    const link = paragraph.children.find((n) => n.type === "link");
-    assert.ok(link?.type === "link");
+    assert.equal(paragraph.children.length, 3);
+    const [leading, link, trailing] = paragraph.children;
+    assert.ok(
+      leading?.type === "text" &&
+        link?.type === "link" &&
+        trailing?.type === "text",
+    );
     assert.equal(link.url, url);
     assert.equal(link.data?.steamUrlWidget?.kind, kind);
-    assert.deepEqual(link.position?.start, { line: 2, column: 2, offset: 15 });
+    const linkStart = { line: 2, column: 2, offset: 15 };
+    const linkEnd = {
+      line: 2,
+      column: url.length + 2,
+      offset: url.length + 15,
+    };
+    assert.deepEqual(link.position, { start: linkStart, end: linkEnd });
+    assert.equal(leading.value, "😀 *literal*\r\n(");
+    assert.deepEqual(leading.position, {
+      start: { line: 1, column: 1, offset: 0 },
+      end: linkStart,
+    });
+    assert.equal(trailing.value, ").");
+    assert.deepEqual(trailing.position, {
+      start: linkEnd,
+      end: { line: 2, column: url.length + 4, offset: url.length + 17 },
+    });
     const outcome = semantic.coverage.constructs.find(
       (c) => c.constructId === `steam.renderer.${kind}`,
     );
@@ -184,21 +208,26 @@ test("widget recognition requires the recorded host, complete path and identifie
     "https://steamcommunity.com/sharedfiles/filedetails/",
     "https://steamcommunity.com/sharedfiles/filedetails/extra?id=123",
     "https://steamcommunity.com/not/sharedfiles/filedetails?id=123",
+    "https://example.org/sharedfiles/filedetails?id=123",
     "https://steamcommunity.com/sharedfiles/filedetails?id=abc123",
     "https://steamcommunity.com/sharedfiles/filedetails?id=123abc",
     "https://steamcommunity.com/id/example/inventory/#440_2_123abc",
     "https://steamcommunity.com/id/example/inventory/#440_2",
     "https://steamcommunity.com/id/example/inventory/#440_x_123",
+    "https://steamcommunity.com/id/example/inventory/#note#440_2_123",
     "https://steamcommunity.com/id/example/inventory/",
     "https://steamcommunity.com/id/example/other/#440_2_123",
     "https://steamcommunity.com/id//inventory/#440_2_123",
     "https://steamcommunity.com/id/example/inventory/extra#440_2_123",
+    "https://steamcommunity.com/not/id/example/inventory/#440_2_123",
     "https://vimeo.com/123abc",
     "https://vimeo.com/extra/123",
     "https://vimeo.com/123/extra",
+    "https://example.org/123",
     "https://sketchfab.com/3d-models/",
     "https://sketchfab.com/3d-models/a/b",
     "https://sketchfab.com/not/3d-models/a",
+    "https://example.org/3d-models/house",
     "ftp://vimeo.com/123",
     "//vimeo.com/123",
     "vimeo.com/123",
@@ -228,6 +257,16 @@ test("multiple widgets retain all intervening prose, labels and source endpoints
     const result = steamCommunityBbcodeToMdast(source);
     const paragraph = result.value.children[0];
     assert.ok(paragraph?.type === "paragraph");
+    assert.deepEqual(
+      paragraph.children.map((child) => child.type),
+      [
+        ...(prefix ? ["text"] : []),
+        "link",
+        "text",
+        "link",
+        ...(suffix ? ["text"] : []),
+      ],
+    );
     assert.equal(
       paragraph.children
         .map((child) =>

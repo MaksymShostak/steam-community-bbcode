@@ -123,6 +123,36 @@ test("reverse literal encoding cannot be terminated by any case of noparse or in
   });
 });
 
+test("reverse accounts for descendants of an unsupported list without splitting the source", () => {
+  const source = "3. **Third**";
+  const result = gfmToSteamCommunityBbcode(source);
+  assert.equal(result.value, "[noparse]" + source + "[/noparse]");
+  assert.deepEqual(
+    result.diagnostics.map(({ code, sourceSpan }) => [
+      code,
+      sourceSpan?.start.offset,
+      sourceSpan?.end.offset,
+    ]),
+    [["GFM_NODE_UNSUPPORTED_PRESERVED", 0, 12]],
+  );
+  assert.deepEqual(
+    result.coverage.sourceNodes.map(({ nodeType, fidelity, sourceSpan }) => [
+      nodeType,
+      fidelity,
+      sourceSpan?.start.offset,
+      sourceSpan?.end.offset,
+    ]),
+    [
+      ["root", "equivalent", 0, 12],
+      ["list", "unsupported", 0, 12],
+      ["listItem", "unsupported", 0, 12],
+      ["paragraph", "unsupported", 3, 12],
+      ["strong", "unsupported", 3, 12],
+      ["text", "unsupported", 5, 10],
+    ],
+  );
+});
+
 for (const [source, limits, code] of [
   ["😀", { maxInputBytes: 3 }, "GFM_MAX_INPUT_BYTES_EXCEEDED"],
   ["*a*", { maxNodeCount: 2 }, "GFM_MAX_NODE_COUNT_EXCEEDED"],

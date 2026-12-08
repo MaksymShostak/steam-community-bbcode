@@ -60,7 +60,7 @@ Credit the replay only when this invocation creates a new report at the native p
 A threshold failure can leave a complete report.
 A failed dry run can exit with the same status before writing one.
 
-Run the following as a PowerShell script.
+Run the following as a Windows PowerShell script.
 It resolves the report against the repository root and returns Stryker's exit status once a new report exists.
 
 ```powershell
@@ -72,7 +72,7 @@ $report = Join-Path $root 'artifacts/mutation-library/mutation.json'
 if (Test-Path -LiteralPath $report) {
   throw 'Archive the previous library report before replaying.'
 }
-npm --prefix $root run test:mutation:library -- --mutate 'src/mdast/steam-url-widgets.js:52-52' --reporters clear-text,json
+& npm.cmd --prefix $root run test:mutation:library '--' --mutate 'src/mdast/steam-url-widgets.js:52-52' --reporters 'clear-text,json'
 $mutationExitCode = $LASTEXITCODE
 if (-not (Test-Path -LiteralPath $report)) {
   throw 'This replay emitted no library report.'
@@ -98,14 +98,16 @@ The fresh native `slice-002-parser-focus.json` report has SHA-256 `8fe9a38f56a73
 All 59 scoped rows match their historical variants, including 27 historical survivors that were killed by the new assertions.
 The scoped result was 91.07%, with 51 kills, five survivors and three runtime errors.
 
-IDs 3423, 3434 and 3435 failed during native lexer initialization or Chevrotain grammar recording or validation after the unmutated dry run passed.
+Historical IDs 3423, 3434 and 3435 failed during native lexer initialization or Chevrotain grammar recording or validation after the unmutated dry run passed.
+They are rows 0, 1 and 2 in the scoped report.
 Their native error reasons remain separate from assertion kills.
-The five scoped survivors, 3865, 3866, 3870, 3873 and 3874, remain grouped as coordinate invariants at the current parser boundary.
+Historical IDs 3865, 3866, 3870, 3873 and 3874 appear as scoped rows 41, 42, 46, 49 and 50 and remain grouped as coordinate invariants at the current parser boundary.
 Native positions either come from the lexer within the input or use the empty-header sentinel.
 Public parsing creates and projects those positions internally.
-The broader parser groups are retained in `parser-contract-groups.json` alongside the digest-bound historical inputs and their runtime reason groups.
+The [tracked disposition index](2026-12-08-steam-community-bbcode-mutation-dispositions.json) retains the broader parser groups with their historical IDs and reasoning.
 
-For the scoped replay, apply the SLICE-001 setup and freshness checks and replace its selector.
+Replay on `56646b6803070a785bd515e71c6d3ef03c233df4`, which contains the parser assertions.
+Apply the SLICE-001 bootstrap and report-freshness checks on that revision and substitute the parser selector.
 Select these historical IDs in `src/steam/parse-steam-bbcode-syntax.js` from the attempt-2 library report:
 
 ```text
@@ -115,3 +117,33 @@ Select these historical IDs in `src/steam/parse-steam-bbcode-syntax.js` from the
 
 Convert each native range to `file:startLine:startColumn-endLine:endColumn`, subtracting one from each report column and retaining the line numbers.
 Deduplicate the selectors, join them with commas and pass the result as one `--mutate` argument.
+
+## SLICE-003 — Forward and reverse conversion
+
+The tests distinguish a valid table from a cell masquerading as a row, a recovered cell with a mismatched closer, and unknown inline names that resemble headings.
+Media fixtures cover an unquoted URL query, complete numeric preview IDs and the exact field count.
+Widget cases cover the recognized host and path boundary and preserve the original UTF-16 offsets of text and links across CRLF.
+The forward checks separate adjacent quote occurrences, report spoiler presentation changes and count literal addresses in the renderer warning.
+The reverse case preserves an unsupported list as a single literal and accounts for its source descendants and spans.
+
+The 144 focused tests and `npm run check:conformance` passed.
+`npm test` passed 820 cases with one POSIX-only skip.
+The fresh native `slice-003-conversion-focus.json` report has SHA-256 `ed1358a9d750f1ccc869b8a58878b74ff54caa4dec1d40cb343490fa0c21bcf2`.
+All 89 rows match their historical variants.
+The scoped run recorded 90.91%, with 79 kills, one timeout, eight survivors and one runtime error.
+The [tracked index](2026-12-08-steam-community-bbcode-mutation-dispositions.json) records the 32 historical survivors newly killed by assertions.
+
+Steamify's original fixture passed.
+Historical ID 638 reproduced the serializer's unknown-node error before its assertions, while ID 864 was killed by the fixture's italic-count assertion.
+Historical ID 3088 reached Stryker's reported hit limit.
+It remains separate from assertion kills and elapsed-time failures.
+The remaining scoped rows retain their current-caller groups for final reconciliation.
+
+To replay the conversion scope, use the conversion-test checkpoint and the same setup, freshness and range conversion as the parser slice.
+Select these historical library IDs:
+
+```text
+314 393 397 399 400 401 402 403 481 557 638 864 1504 1505 1527
+1643 1644 1648 1722 1723 1763 1764 1765 1834 1856 1861 1873 1885
+1915 1917 1923 1924 1925 1934 1938 1947 1948 3088 3651
+```

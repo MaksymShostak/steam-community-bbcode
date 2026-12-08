@@ -85,26 +85,56 @@ test("noparse is lowered to literal text only at the GFM boundary", () => {
   assert.equal(text.value, "[b]*literal*[/b]");
 });
 
-test("quote attribution without comment metadata is equivalent visible text", () => {
-  const result = steamCommunityBbcodeToGfm("[quote=Author]Quoted text[/quote]");
-  const quote = targetTree(result.value).children[0];
-  assert.ok(quote?.type === "blockquote");
+test("adjacent quotes retain attribution and account for each source occurrence", () => {
+  const result = steamCommunityBbcodeToGfm(
+    "[quote=Author]One[/quote][quote=Author;42]Two[/quote]",
+  );
+  const quotes = targetTree(result.value).children;
   assert.deepEqual(
-    quote.children.map((node) =>
-      node.type === "paragraph"
-        ? node.children
-            .map((child) => (child.type === "text" ? child.value : child.type))
-            .join("")
-        : node.type,
-    ),
-    ["Originally posted by Author:", "Quoted text"],
+    quotes.map((quote) => {
+      assert.ok(quote.type === "blockquote");
+      return quote.children.map((node) =>
+        node.type === "paragraph"
+          ? node.children
+              .map((child) =>
+                child.type === "text" ? child.value : child.type,
+              )
+              .join("")
+          : node.type,
+      );
+    }),
+    [
+      ["Originally posted by Author:", "One"],
+      ["Originally posted by Author:", "Two"],
+    ],
   );
-  assert.ok(
-    result.diagnostics.some(
-      (d) =>
-        d.code === "STEAM_QUOTE_METADATA_LOWERED" &&
-        d.fidelity === "equivalent",
-    ),
+  assert.deepEqual(
+    result.diagnostics.map(({ code, fidelity, sourceSpan }) => [
+      code,
+      fidelity,
+      sourceSpan?.start.offset,
+      sourceSpan?.end.offset,
+    ]),
+    [
+      ["STEAM_QUOTE_METADATA_LOWERED", "equivalent", 0, 25],
+      ["STEAM_QUOTE_METADATA_LOWERED", "lossy", 25, 53],
+    ],
   );
-  assert.equal(result.coverage.constructs[0]?.fidelity, "equivalent");
+  assert.match(result.diagnostics[0]?.message ?? "", /visible text/);
+  assert.match(
+    result.diagnostics[1]?.message ?? "",
+    /navigation metadata is omitted/,
+  );
+  assert.deepEqual(
+    result.coverage.constructs.map(({ constructId, fidelity, sourceSpan }) => [
+      constructId,
+      fidelity,
+      sourceSpan?.start.offset,
+      sourceSpan?.end.offset,
+    ]),
+    [
+      ["steam.bbcode.quote", "equivalent", 0, 25],
+      ["steam.bbcode.quote", "lossy", 25, 53],
+    ],
+  );
 });

@@ -71,6 +71,7 @@ test("paragraph spoilers separate surrounding flow and escape their literal cont
     result.diagnostics.map((d) => [d.code, d.fidelity, d.sourceSpan]),
     [["STEAM_SPOILER_LOWERED_TO_DETAILS", "approximate", undefined]],
   );
+  assert.match(result.diagnostics[0]?.message ?? "", /collapsible/);
   assert.deepEqual(source, original);
 });
 
@@ -118,6 +119,7 @@ test("a spoiler inside phrasing retains text and reports lost concealment withou
     result.diagnostics.map((d) => [d.code, d.fidelity]),
     [["STEAM_SPOILER_LOWERED_TO_TEXT", "lossy"]],
   );
+  assert.match(result.diagnostics[0]?.message ?? "", /concealment/);
   const output = toMarkdown(result.value);
   assert.ok(!output.includes("<details>"));
   assert.equal(fromMarkdown(output).children[0]?.type, "heading");
