@@ -54,13 +54,22 @@ To repeat the mutation evidence, use the Workshop test checkpoint `85cfd10760394
 Run `npm run set-up:development` successfully first.
 This provisions the locked dependencies and pinned jq required by the Stryker dry run.
 
-If `artifacts/mutation-library/mutation.json` exists, retain its bytes and run identity in the evidence store and verify the retained digest before running the selector.
-The selector writes a new report at that native path, including when its scoped threshold fails.
+If `artifacts/mutation-library/mutation.json` exists, archive it with its run identity and verify the archived digest.
+Require the native output path to be absent immediately before launch, and run a single library mutation process against that path.
+Credit the replay only when this invocation creates a new report at the native path.
+A threshold failure can leave a complete report.
+A failed dry run can exit with the same status before writing one.
 
 Run the native profile with this selection:
 
 ```powershell
+if (Test-Path -LiteralPath 'artifacts/mutation-library/mutation.json') {
+  throw 'Archive the previous library report before replaying.'
+}
 npm run test:mutation:library -- --mutate 'src/mdast/steam-url-widgets.js:52-52' --reporters clear-text,json
+if (-not (Test-Path -LiteralPath 'artifacts/mutation-library/mutation.json')) {
+  throw 'This replay emitted no library report.'
+}
 ```
 
 In `artifacts/mutation-library/mutation.json`, locate the `Regex` variant at line 52 whose replacement is `/\d+$/u`.
