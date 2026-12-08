@@ -129,10 +129,11 @@ test("resource limits stop excessive depth, node count, attributes and UTF-8 byt
       (diagnostic) => diagnostic.code === "STEAM_MAX_ATTRIBUTE_BYTES_EXCEEDED",
     ),
   );
-  assert.ok(
-    parseSteamBbcodeSyntax("😀", { maxInputBytes: 3 }).diagnostics.some(
-      (diagnostic) => diagnostic.code === "STEAM_MAX_INPUT_BYTES_EXCEEDED",
-    ),
+  const oversized = parseSteamBbcodeSyntax("😀", { maxInputBytes: 3 });
+  assert.deepEqual(oversized.tokens, []);
+  assert.deepEqual(
+    oversized.diagnostics.map(({ code }) => code),
+    ["STEAM_MAX_INPUT_BYTES_EXCEEDED"],
   );
   assert.deepEqual(
     parseSteamBbcodeSyntax("😀", { maxInputBytes: 4 }).diagnostics,

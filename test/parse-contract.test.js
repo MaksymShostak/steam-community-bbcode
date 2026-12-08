@@ -99,6 +99,72 @@ test("unpaired unknown bracket labels do not absorb known formatting or its clos
   );
 });
 
+test("unknown labels pair only with a real closing token from the same input", () => {
+  const source = "[Future][i]x[/i][/FUTURE ]";
+  const paired = parseSteamCommunityBbcode(source);
+  assert.deepEqual(paired.diagnostics, []);
+  assert.equal(paired.children.length, 1);
+  const [tag] = paired.children;
+  assert.ok(tag?.type === "steamTag");
+  assert.equal(tag.tagName, "future");
+  assert.equal(tag.closingTagName, "future");
+  assert.equal(tag.rawSource, source);
+  assert.deepEqual(tag.sourceSpan, {
+    start: { line: 1, column: 1, offset: 0 },
+    end: { line: 1, column: 27, offset: 26 },
+  });
+  assert.deepEqual(
+    tag.children.map((node) => node.rawSource),
+    ["[i]x[/i]"],
+  );
+
+  const unpaired = parseSteamCommunityBbcode("[Future]a future.[i]x[/i]");
+  assert.deepEqual(unpaired.diagnostics, []);
+  assert.deepEqual(
+    unpaired.children.map((node) => node.rawSource),
+    ["[Future]", "a future.", "[i]x[/i]"],
+  );
+});
+
+test("horizontal-rule recovery leaves an unmatched closer and the following tag", () => {
+  const parsed = parseSteamCommunityBbcode("[hr][/i][b]x[/b]");
+  assert.deepEqual(
+    parsed.children.map((node) => [node.type, node.rawSource]),
+    [
+      ["steamTag", "[hr]"],
+      ["steamUnmatchedClosingTag", "[/i]"],
+      ["steamTag", "[b]x[/b]"],
+    ],
+  );
+  assert.deepEqual(
+    parsed.diagnostics.map(({ code, sourceSpan }) => [code, sourceSpan]),
+    [
+      [
+        "STEAM_UNMATCHED_CLOSING_TAG",
+        {
+          start: { line: 1, column: 5, offset: 4 },
+          end: { line: 1, column: 9, offset: 8 },
+        },
+      ],
+    ],
+  );
+  assert.match(parsed.diagnostics[0]?.message ?? "", /\[\/i\]/);
+});
+
+test("empty opaque bodies retain empty values independently", () => {
+  const parsed = parseSteamCommunityBbcode("[code][/code][noparse][/noparse]");
+  assert.deepEqual(parsed.diagnostics, []);
+  assert.equal(parsed.children.length, 2);
+  const [code, noparse] = parsed.children;
+  assert.ok(
+    code?.type === "steamOpaqueTag" && noparse?.type === "steamOpaqueTag",
+  );
+  assert.deepEqual(
+    [code.tagName, code.value, noparse.tagName, noparse.value],
+    ["code", "", "noparse", ""],
+  );
+});
+
 test("opaque and horizontal-rule whitespace retains normalized tag names and complete source positions", () => {
   const parts = [
     "[CODE \r\n]A\rB\nC[/CoDe \t]",
@@ -174,6 +240,74 @@ test("adjacent opaque and boundary constructs release depth and respect the exac
   );
 });
 
+test("an unmatched closer consumes a node in the exact public budget", () => {
+  const source = "[/i][B]x[/b]";
+  const atLimit = parseSteamCommunityBbcode(source, {
+    resourceLimits: { maxNodeCount: 3 },
+  });
+  assert.deepEqual(
+    atLimit.children.map((node) => node.rawSource),
+    ["[/i]", "[B]x[/b]"],
+  );
+  assert.deepEqual(
+    atLimit.diagnostics.map(({ code }) => code),
+    ["STEAM_UNMATCHED_CLOSING_TAG"],
+  );
+  const exceeded = parseSteamCommunityBbcode(source, {
+    resourceLimits: { maxNodeCount: 2 },
+  });
+  assert.deepEqual(exceeded.children, []);
+  assert.deepEqual(
+    exceeded.diagnostics.map(({ code }) => code),
+    ["STEAM_MAX_NODE_COUNT_EXCEEDED"],
+  );
+  assert.match(exceeded.diagnostics[0]?.message ?? "", /\bmaxNodeCount\b/);
+
+  const next = parseSteamCommunityBbcode("[b]x[/b]", {
+    resourceLimits: { maxNodeCount: 2 },
+  });
+  assert.deepEqual(next.diagnostics, []);
+  assert.deepEqual(
+    next.children.map((node) => node.rawSource),
+    ["[b]x[/b]"],
+  );
+});
+
+test("nested opaque and boundary tags consume their own depth allowance", () => {
+  for (const inner of ["[code]x[/code]", "[noparse]x[/noparse]", "[hr]"]) {
+    const source = "[b]" + inner + "[/b]";
+    const atLimit = parseSteamCommunityBbcode(source, {
+      resourceLimits: { maxNestingDepth: 2 },
+    });
+    assert.deepEqual(atLimit.diagnostics, [], inner);
+    const [outer] = atLimit.children;
+    assert.ok(outer?.type === "steamTag");
+    assert.deepEqual(
+      outer.children.map((node) => node.rawSource),
+      [inner],
+    );
+
+    const exceeded = parseSteamCommunityBbcode(source, {
+      resourceLimits: { maxNestingDepth: 1 },
+    });
+    assert.deepEqual(exceeded.children, [], inner);
+    assert.deepEqual(
+      exceeded.diagnostics.map(({ code }) => code),
+      ["STEAM_MAX_NESTING_DEPTH_EXCEEDED"],
+    );
+    assert.match(exceeded.diagnostics[0]?.message ?? "", /\bmaxNestingDepth\b/);
+  }
+
+  const siblings = parseSteamCommunityBbcode("[b]x[/b][i]y[/i]", {
+    resourceLimits: { maxNestingDepth: 1 },
+  });
+  assert.deepEqual(siblings.diagnostics, []);
+  assert.deepEqual(
+    siblings.children.map((node) => node.rawSource),
+    ["[b]x[/b]", "[i]y[/i]"],
+  );
+});
+
 test("parser diagnostic positions and endpoints are immutable", () => {
   const diagnostic = parseSteamCommunityBbcode("[/B]").diagnostics[0];
   assert.ok(diagnostic?.sourceSpan);
@@ -206,6 +340,68 @@ test("unfinished quoted attributes retain source and explain each syntax problem
       assert.ok(diagnostic.sourceSpan);
     }
   }
+});
+
+test("an unfinished tag without attributes has no fabricated header span", () => {
+  const parsed = parseSteamCommunityBbcode("[b");
+  const [tag] = parsed.children;
+  assert.ok(tag?.type === "steamTag");
+  assert.equal(tag.headerClosed, false);
+  assert.equal(tag.rawAttributes, "");
+  assert.equal(tag.rawSource, "[b");
+  assert.deepEqual(
+    parsed.diagnostics.map(({ code, sourceSpan }) => [code, sourceSpan]),
+    [
+      [
+        "STEAM_UNCLOSED_TAG",
+        {
+          start: { line: 1, column: 1, offset: 0 },
+          end: { line: 1, column: 3, offset: 2 },
+        },
+      ],
+      ["STEAM_UNCLOSED_TAG_HEADER", undefined],
+    ],
+  );
+});
+
+test("completed opaque and boundary headers use the exact UTF-8 attribute budget", () => {
+  for (const source of [
+    "[code=é]x[/code]",
+    "[noparse=é]x[/noparse]",
+    "[hr=é]",
+  ]) {
+    // The '=' is one byte and 'é' is two bytes.
+    const accepted = parseSteamCommunityBbcode(source, {
+      resourceLimits: { maxAttributeBytes: 3 },
+    });
+    assert.deepEqual(accepted.diagnostics, [], source);
+    const [tag] = accepted.children;
+    assert.ok(tag?.type === "steamTag" || tag?.type === "steamOpaqueTag");
+    assert.equal(tag.rawAttributes, "=é");
+    assert.equal(tag.rawSource, source);
+
+    const rejected = parseSteamCommunityBbcode(source, {
+      resourceLimits: { maxAttributeBytes: 2 },
+    });
+    assert.deepEqual(rejected.children, [], source);
+    assert.deepEqual(
+      rejected.diagnostics.map(({ code }) => code),
+      ["STEAM_MAX_ATTRIBUTE_BYTES_EXCEEDED"],
+    );
+    assert.match(
+      rejected.diagnostics[0]?.message ?? "",
+      /\bmaxAttributeBytes\b/,
+    );
+  }
+
+  const next = parseSteamCommunityBbcode("[b]x[/b]", {
+    resourceLimits: { maxAttributeBytes: 2 },
+  });
+  assert.deepEqual(next.diagnostics, []);
+  assert.deepEqual(
+    next.children.map((node) => node.rawSource),
+    ["[b]x[/b]"],
+  );
 });
 
 test("an unfinished header counts only its attribute bytes and rejects overflow without a partial tree", () => {

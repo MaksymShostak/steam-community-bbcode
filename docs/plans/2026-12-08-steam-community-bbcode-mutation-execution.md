@@ -60,16 +60,24 @@ Credit the replay only when this invocation creates a new report at the native p
 A threshold failure can leave a complete report.
 A failed dry run can exit with the same status before writing one.
 
-Run the native profile with this selection:
+Run the following as a PowerShell script.
+It resolves the report against the repository root and returns Stryker's exit status once a new report exists.
 
 ```powershell
-if (Test-Path -LiteralPath 'artifacts/mutation-library/mutation.json') {
+$root = git rev-parse --show-toplevel
+if ($LASTEXITCODE -ne 0) {
+  throw 'Run this replay in the repository checkout.'
+}
+$report = Join-Path $root 'artifacts/mutation-library/mutation.json'
+if (Test-Path -LiteralPath $report) {
   throw 'Archive the previous library report before replaying.'
 }
-npm run test:mutation:library -- --mutate 'src/mdast/steam-url-widgets.js:52-52' --reporters clear-text,json
-if (-not (Test-Path -LiteralPath 'artifacts/mutation-library/mutation.json')) {
+npm --prefix $root run test:mutation:library -- --mutate 'src/mdast/steam-url-widgets.js:52-52' --reporters clear-text,json
+$mutationExitCode = $LASTEXITCODE
+if (-not (Test-Path -LiteralPath $report)) {
   throw 'This replay emitted no library report.'
 }
+exit $mutationExitCode
 ```
 
 In `artifacts/mutation-library/mutation.json`, locate the `Regex` variant at line 52 whose replacement is `/\d+$/u`.
@@ -77,3 +85,33 @@ The original run recorded `Killed`, with the widget recognition case named in `s
 Resolve the `killedBy` ID through `testFiles` for file-level attribution.
 The retained local line report has SHA-256 `d37976f8fb4cb447a9f4a821c1cd6b3469004f2619efe6d4e57fb89085941b98`.
 Fresh reports record their own timings and digests.
+
+## SLICE-002 — Parser recovery and limits
+
+The public parser tests cover recovery after a horizontal rule, pairing unknown tags in a single input, empty opaque bodies, and an unfinished header without a native position.
+The limits cases distinguish an unmatched closer at the node boundary, nested opaque and boundary tags at the depth limit, and complete headers at the UTF-8 byte limit.
+Later valid parses run in the same process.
+The native grammar test also verifies that over-limit input yields no tokens.
+
+On Windows with Node 26.14.0 and npm 12.2.2, the focused public parser tests passed all 17 cases, `npm run qualify:parser` passed all 25 cases and `npm test` passed 812 cases with one POSIX-only skip.
+The fresh native `slice-002-parser-focus.json` report has SHA-256 `8fe9a38f56a739e29001c16e1938baf6ea0edcc30797ff59b9d4f76641f12468`.
+All 59 scoped rows match their historical variants, including 27 historical survivors that were killed by the new assertions.
+The scoped result was 91.07%, with 51 kills, five survivors and three runtime errors.
+
+IDs 3423, 3434 and 3435 failed during native lexer initialization or Chevrotain grammar recording or validation after the unmutated dry run passed.
+Their native error reasons remain separate from assertion kills.
+The five scoped survivors, 3865, 3866, 3870, 3873 and 3874, remain grouped as coordinate invariants at the current parser boundary.
+Native positions either come from the lexer within the input or use the empty-header sentinel.
+Public parsing creates and projects those positions internally.
+The broader parser groups are retained in `parser-contract-groups.json` alongside the digest-bound historical inputs and their runtime reason groups.
+
+For the scoped replay, apply the SLICE-001 setup and freshness checks and replace its selector.
+Select these historical IDs in `src/steam/parse-steam-bbcode-syntax.js` from the attempt-2 library report:
+
+```text
+3423 3434 3441 3509 3510 3514 3527 3540 3546 3548 3549 3569 3578 3673
+3684 3686 3691 3737 3833 3858 3859 3860 3861 3862 3863 3867 3961 3966 3995
+```
+
+Convert each native range to `file:startLine:startColumn-endLine:endColumn`, subtracting one from each report column and retaining the line numbers.
+Deduplicate the selectors, join them with commas and pass the result as one `--mutate` argument.
