@@ -21,6 +21,18 @@ The companion `historical-reconciliation.json` assigns each of the 8,224 rows to
 The earlier and later library reports match all 4,020 variants by file, source span, original text, mutator and replacement, with identical production source.
 Of the earlier survivors, 43 became assertion kills, one became a timeout and 342 remained survivors.
 
+The [plan's observed baseline](2026-12-08-steam-community-bbcode-mutation-testing-follow-up.md#observed-baseline) identifies all three hosted jobs and the emitter digests.
+Read each job with `gh api --allow-escape-sequences repos/MaksymShostak/steam-community-bbcode/actions/jobs/<job-id>/logs`.
+Find the `Evidence file:` entry ending in `mutation.json` and take the JSON body on the following log line.
+Remove the GitHub timestamp prefix and line delimiter, then verify the byte length and SHA-256 from the emitter before parsing.
+The [native reporter](../../scripts/report-ci-evidence.js) owns this envelope.
+
+To reconstruct the reconciliation, compare each library report's original source at the recorded span.
+Match by file, span, original text, mutator and replacement.
+Treat repeated or unmatched keys as unresolved.
+Tabulate each matched pair's native status transition and retain each report's own IDs, test attribution and reasons.
+Use the CLI report on its separate profile.
+
 ## SLICE-001 — Workshop item ID boundary
 
 REQ-001 and REQ-002 use the historical index and the public MDAST widget test.
@@ -36,3 +48,14 @@ The existing refused-destination case still checks the separate URL policy throu
   The line check returned 85.71% and exit 1 under the existing threshold.
 - A narrower column selector emitted zero variants.
   Its report is retained as a selector diagnostic.
+
+To repeat the mutation evidence from the Workshop test checkpoint `85cfd10760394340425e52f19745e9b47f1450f4`, install its lockfile with npm and run the native profile with this selection:
+
+```powershell
+npm run test:mutation:library -- --mutate 'src/mdast/steam-url-widgets.js:52-52' --reporters clear-text,json
+```
+
+In `artifacts/mutation-library/mutation.json`, locate the `Regex` variant at line 52 whose replacement is `/\d+$/u`.
+The original run recorded `Killed`, with the widget recognition test named in `statusReason` and its test ID under `killedBy`.
+The retained local line report has SHA-256 `d37976f8fb4cb447a9f4a821c1cd6b3469004f2619efe6d4e57fb89085941b98`.
+Fresh reports record their own timings and digests.
