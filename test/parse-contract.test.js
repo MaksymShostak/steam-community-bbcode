@@ -161,10 +161,15 @@ test("a longer unknown tag name is not recognized as a horizontal rule", () => {
   assert.equal(tag.tagName, "hrish");
   assert.equal(tag.closingTagName, "hrish");
   assert.equal(tag.rawSource, source);
-  assert.deepEqual(
-    tag.children.map((node) => node.rawSource),
-    ["[b]x[/b]"],
-  );
+  assert.equal(tag.children.length, 1);
+  const [bold] = tag.children;
+  assert.ok(bold?.type === "steamTag");
+  assert.equal(bold.tagName, "b");
+  assert.equal(bold.closingTagName, "b");
+  assert.equal(bold.children.length, 1);
+  const [text] = bold.children;
+  assert.ok(text?.type === "steamText");
+  assert.equal(text.value, "x");
 });
 
 test("empty opaque bodies retain empty values independently", () => {

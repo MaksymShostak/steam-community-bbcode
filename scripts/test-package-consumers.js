@@ -304,19 +304,26 @@ try {
     "",
     runtime,
   );
-  const registeredCoverage = runBytes(
-    [
-      npmCli,
-      "exec",
-      "--offline",
-      "--silent",
-      "--",
-      "steam-community-bbcode",
-      "coverage",
-      "--format=json",
-    ],
-    consumer,
-  );
+  const registeredCoverage =
+    process.platform === "win32"
+      ? runBytes(
+          [
+            "/d",
+            "/c",
+            ".\\node_modules\\.bin\\steam-community-bbcode.cmd",
+            "coverage",
+            "--format=json",
+          ],
+          consumer,
+          "",
+          "cmd.exe",
+        )
+      : runBytes(
+          ["coverage", "--format=json"],
+          consumer,
+          "",
+          resolve(consumer, "node_modules", ".bin", "steam-community-bbcode"),
+        );
   const packagedCoverage = await readFile(join(installed, "coverage.json"));
   for (const coverage of [installedCoverage, registeredCoverage]) {
     assert.ok(

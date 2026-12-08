@@ -249,13 +249,30 @@ The inputs were `4c4226d791c38fa12b3a0e031dad1d5889eaf6b6` with these tested blo
 | `test/mdast-table-layout.test.js`   | `5d6e993185e0bc4a37080b98061c64a2eeeb8464` |
 | `test/parse-contract.test.js`       | `df5caaccde8b324e7d9b5150578c6953b142710a` |
 
-Resolve the follow-up replay revision from the signed history with:
-
-```powershell
-git log -1 --format=%H --fixed-strings --grep='test(conversion): Cover reviewed parser, layout, and CLI boundaries'
-```
+Replay the 188 selected variants from the signed checkpoint `eab0399f607bfe47a4167702c13562677907356d`, which contains the tested blobs above.
 
 The last product log is `artifacts/mutation-follow-up/qualification-4c4226d-registered-cli-product.log` with SHA-256 `8f94ce6f8c9cf68157a5b766ceeea97a2c76b784eb43cc5d20627312aa622d6e`.
+
+### Consumer-local executable and evidence follow-up
+
+The installed report check invokes the consumer's generated `.bin` executable by path in addition to the selected-runtime probe.
+On Windows it runs the consumer-local `.cmd` entry.
+Both probes compare raw stdout with the installed report and require empty stderr.
+The product check passed on Windows with Node 26.14.0 and npm 12.2.2, including 849 coverage tests, one POSIX-only skip, the three performance checks, and the installed JavaScript and type consumer smoke test.
+The product log is `artifacts/mutation-follow-up/qualification-eab0399-local-bin-product.log` with SHA-256 `74ad22ac196707690c5a81f8fc9d1dfdfde48ec9b4b83cd31bd60511080216fc`.
+The tested inputs were `eab0399f607bfe47a4167702c13562677907356d` with these updated blobs:
+
+| Path                                | Tested Git blob                            |
+| ----------------------------------- | ------------------------------------------ |
+| `scripts/test-package-consumers.js` | `43440b9f66034a56aee794a49b740373808d0823` |
+| `test/mdast-table-layout.test.js`   | `57294e0e99b09f8417dc0e6b8c745ecc433c8405` |
+| `test/parse-contract.test.js`       | `ef68c8f31748a72fbd750b5f03306ab99dd59509` |
+
+Confirm the replay commit has that parent and those three blobs before using the shared freshness checks and range conversion.
+The five-variant replay selected the historical scopes for IDs 3324, 455 and 1896 and killed every emitted variant.
+It checks the paired nested bold tag, the table-layout warning's explanation, and the leading widget text position.
+The fresh report `final-local-bin-review-focus.json` has SHA-256 `652bc1f9520287b17c6eda216b37b0d7a7e8c5ff437ac2e17f8dd56ca8636b33`.
+The tracked index now records 72 distinct focused historical kills and 136 open `needs-evidence` IDs with their assigned follow-up.
 
 The maintainer deferred both full mutation profiles to GitHub Actions.
 The local library process started on `80400ef9e977d89a54d8f51fc328ac33226245b8` and was cancelled in progress before a full report was written.

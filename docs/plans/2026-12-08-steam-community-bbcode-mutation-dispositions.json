@@ -122,6 +122,15 @@
         "3611"
       ],
       "sha256": "609591da39a4390d22a9d469f94387bd3ce6ced63104bdb1a5773a5a98a47661"
+    },
+    {
+      "slice": "Native review follow-up",
+      "killedHistoricalIds": [
+        "3324",
+        "455",
+        "1896"
+      ],
+      "sha256": "652bc1f9520287b17c6eda216b37b0d7a7e8c5ff437ac2e17f8dd56ca8636b33"
     }
   ],
   "groups": {
@@ -690,21 +699,12 @@
       },
       {
         "behavior": "Preserve block quote, heading and table target structure",
-        "classification": "needs-evidence",
+        "classification": "killed-in-scope",
         "ids": [
           "449",
           "455"
         ],
-        "followUp": {
-          "ids": [
-            "455"
-          ],
-          "evidence": "test/mdast-table-layout.test.js",
-          "boundary": "GFM target lowering",
-          "owner": "package maintainer",
-          "residualRiskOrInvariant": "Changing some to every can change when layout is reported, separately from an empty warning.",
-          "revisitTrigger": "Trace which boolean combinations the native layout parser actually emits. Exercise a mixed reachable layout and verify omitted-layout metadata."
-        }
+        "basis": "The exact replay killed the warning-message variant. The earlier mixed-flag replay killed the emission-condition variant."
       },
       {
         "behavior": "Split paragraphs around promoted inline content",
@@ -763,19 +763,17 @@
         "behavior": "Literal text and unknown source declaration",
         "classification": "needs-evidence",
         "ids": [
-          "639",
           "651"
         ],
         "followUp": {
           "ids": [
-            "639",
             "651"
           ],
-          "evidence": "test/mdast-contract.test.js",
+          "evidence": "The existing unknown-source conversion assertions and src/mdast/steam-bbcode-to-mdast.js at the unknown diagnostic",
           "boundary": "Public forward MDAST projection",
           "owner": "package maintainer",
-          "residualRiskOrInvariant": "The phrasing default can mark normal text as already linked; unknown warning can lose its message.",
-          "revisitTrigger": "Pair authored link at ordinary flow with an unknown construct and inspect precise outputs."
+          "residualRiskOrInvariant": "An unknown construct may still be preserved while the explanation is emptied.",
+          "revisitTrigger": "Verify a meaningful diagnostic message for an actual unknown construct, independently of its preserved spelling."
         }
       },
       {
@@ -962,11 +960,11 @@
           "ids": [
             "850"
           ],
-          "evidence": "test/mdast-steam-extensions.test.js:6",
+          "evidence": "src/mdast/steam-bbcode-to-mdast.js:240, through the actual phrasing caller",
           "boundary": "Public forward MDAST projection",
           "owner": "package maintainer",
-          "residualRiskOrInvariant": "Bypassing validUnattributedPair can turn malformed or attributed mark syntax into formatting.",
-          "revisitTrigger": "Pair a malformed or disallowed-attribute inline mark with canonical syntax and inspect the MDAST node type and literal source."
+          "residualRiskOrInvariant": "The variant relaxes the steamTag type guard and retains the pair validator. The result can differ only for another permitted parser-node shape reaching the call.",
+          "revisitTrigger": "Trace the non-steamTag syntax variants to this branch and determine whether any can pass the native pair validator."
         }
       },
       {
@@ -1196,6 +1194,14 @@
           "1238"
         ],
         "basis": "The native reason names test/steamify-description-regression.test.js. Use the historical report for the complete stderr."
+      },
+      {
+        "behavior": "Pass the link-context argument from the only phrasing caller",
+        "classification": "native-internal-invariant",
+        "ids": [
+          "639"
+        ],
+        "basis": "The sole phrasingChildren call always passes insideLink explicitly. The default replacement is unreachable through that caller."
       }
     ],
     "src/mdast/steam-renderer-text.js": [
@@ -1292,61 +1298,6 @@
         }
       },
       {
-        "behavior": "Preserve ordered list start policy and existing supported list rendering",
-        "classification": "needs-evidence",
-        "ids": [
-          "3180",
-          "3179"
-        ],
-        "followUp": {
-          "ids": [
-            "3180",
-            "3179"
-          ],
-          "evidence": "test/reverse-conversion.test.js",
-          "boundary": "Public reverse GFM conversion",
-          "owner": "package maintainer",
-          "residualRiskOrInvariant": "The start condition may accept unsupported nondefault numbering or refuse ordinary ordered lists.",
-          "revisitTrigger": "Compare numbering beginning at 1 and at 3 and an unordered list, checking full retained source for unsupported numbering."
-        }
-      },
-      {
-        "behavior": "Preserve documented image/link conversion and refused source",
-        "classification": "needs-evidence",
-        "ids": [
-          "3233"
-        ],
-        "followUp": {
-          "ids": [
-            "3233"
-          ],
-          "evidence": "test/reverse-conformance.test.js",
-          "boundary": "Public reverse GFM conversion",
-          "owner": "package maintainer",
-          "residualRiskOrInvariant": "A weakened resource conditional can conflate documented reverse resource forms and unsupported source I/O policy.",
-          "revisitTrigger": "Reuse existing benign accepted/refused resource witnesses and compare exact source preservation and unsupported outcome."
-        }
-      },
-      {
-        "behavior": "Preserve entire unsupported reverse table shape",
-        "classification": "needs-evidence",
-        "ids": [
-          "3260",
-          "3270"
-        ],
-        "followUp": {
-          "ids": [
-            "3260",
-            "3270"
-          ],
-          "evidence": "test/reverse-conformance.test.js",
-          "boundary": "Public reverse GFM conversion",
-          "owner": "package maintainer",
-          "residualRiskOrInvariant": "Treating some as a property or a row-children array as width can alter table admission.",
-          "revisitTrigger": "Compare an ordinary and explicitly aligned unsupported table through exact public reverse output."
-        }
-      },
-      {
         "behavior": "Return resource refusal without partial accepted output",
         "classification": "needs-evidence",
         "ids": [
@@ -1371,6 +1322,32 @@
           "3088"
         ],
         "basis": "Retain the native timeout separately from assertion kills and runtime errors."
+      },
+      {
+        "behavior": "Read alignment and the first row supplied by the native GFM table builder",
+        "classification": "equivalent-native-consumer",
+        "ids": [
+          "3260",
+          "3270"
+        ],
+        "basis": "The GFM enterTable handler requires token alignment and constructs an array. The row callback executes only when the dense native children contain a row, so the first element is then present. Revisit if an API admits externally constructed GFM table nodes."
+      },
+      {
+        "behavior": "Use the ordered/start field pair from the native Markdown list constructor",
+        "classification": "equivalent-native-consumer",
+        "ids": [
+          "3179",
+          "3180"
+        ],
+        "basis": "The native list constructor initializes an unordered list with start null, and an ordered list receives a numeric start from its first item value. Both replacements agree for those native field pairs. Revisit on any newly admitted list shape."
+      },
+      {
+        "behavior": "Use alt text on native images while preserving native links",
+        "classification": "equivalent-native-consumer",
+        "ids": [
+          "3233"
+        ],
+        "basis": "The native image constructor carries alt and the native link constructor does not. Revisit if the reverse converter accepts extended link or image node shapes."
       }
     ],
     "src/gfm/canonical-phrasing.js": [
@@ -1399,21 +1376,19 @@
         "behavior": "Preserve repeated presentation and slash-free text/opaque run offsets",
         "classification": "needs-evidence",
         "ids": [
-          "124",
           "118",
           "122"
         ],
         "followUp": {
           "ids": [
-            "124",
             "118",
             "122"
           ],
-          "evidence": "test/gfm-formatting.test.js",
+          "evidence": "src/gfm/canonical-phrasing.js, empty-text recognition in phrasingRuns and the discard in assemble",
           "boundary": "Canonical GFM phrasing assembly",
           "owner": "package maintainer",
-          "residualRiskOrInvariant": "Removing or replacing leaf qualification can drop an empty or opaque inline token while nearby prose survives.",
-          "revisitTrigger": "Check actual inline code or empty link beside repeated marks, with independent target parse and exact text."
+          "residualRiskOrInvariant": "The variants can admit a zero-length run. assemble drops an empty text node, while any other run consumer still needs its offset behavior traced.",
+          "revisitTrigger": "Follow an admitted zero-length text run through the actual run consumers and compare its positions and visible output."
         }
       },
       {
@@ -1465,6 +1440,14 @@
           "172"
         ],
         "basis": "The native reason names test/steamify-description-regression.test.js. Use the historical report for the complete stderr."
+      },
+      {
+        "behavior": "Finish the empty-phrasing loop iteration",
+        "classification": "equivalent",
+        "ids": [
+          "124"
+        ],
+        "basis": "The continue is the last action of its branch and the if/else chain has no remaining work in the iteration. Removing the continue preserves control flow."
       }
     ],
     "src/gfm/renderer-autolink-diagnostics.js": [
@@ -1596,7 +1579,7 @@
             "1710",
             "1712"
           ],
-          "evidence": "test/mdast-tables.test.js:84",
+          "evidence": "test/mdast-tables.test.js, [tr][th][table][tr][th]Nested table[/th][/tr][/table][/th][/tr]",
           "boundary": "Native Steam table qualification",
           "owner": "package maintainer",
           "residualRiskOrInvariant": "The nested tableRows predicate can be masked by another descendant rejection.",
@@ -1615,7 +1598,7 @@
             "1719",
             "1721"
           ],
-          "evidence": "test/mdast-tables.test.js:81",
+          "evidence": "test/mdast-tables.test.js, [tr][th][hr][/hr][/th][/tr]",
           "boundary": "Native Steam table qualification",
           "owner": "package maintainer",
           "residualRiskOrInvariant": "The guard may allow a thematic break inline; the original suite already exercises paired hr in a cell.",
@@ -1744,26 +1727,24 @@
         ]
       },
       {
-        "behavior": "Retain literal unmatched or unqualified URL and count widget coverage only when recognized",
+        "behavior": "Resolve widget definitions and destination policy at the native scanner boundary",
         "classification": "needs-evidence",
         "ids": [
           "1905",
           "1908",
-          "1896",
           "1898"
         ],
         "followUp": {
           "ids": [
             "1905",
             "1908",
-            "1896",
             "1898"
           ],
-          "evidence": "test/mdast-url-widgets.test.js:168",
+          "evidence": "src/mdast/steam-url-widgets.js:82-86 and src/security/resource-url.js:12-20",
           "boundary": "Bare Steam URL widget recognition",
           "owner": "package maintainer",
-          "residualRiskOrInvariant": "Weakening guard or forcing scanner results can create synthetic occurrences, lose prose, or throw when lookup lacks a renderer definition.",
-          "revisitTrigger": "Pair plain prose, arbitrary ordinary URL, and one real widget. Verify exact text and one occurrence; reopen registry proof when mapping changes."
+          "residualRiskOrInvariant": "1905 depends on a recognized kind lacking its fixed definition. 1908 depends on a kind-sensitive policy difference. 1898 changes only the fallback when the native scanner finds no match.",
+          "revisitTrigger": "Verify the fixed registry and the HTTP(S) recognition range at their actual caller. Trace a null scan result through the native URL classifier and verify literal preservation."
         }
       },
       {
@@ -1827,6 +1808,14 @@
           "1940"
         ],
         "basis": "The public syntax caller supplies nonempty native text tokens. With no recognized link the consumed length is zero, so a nonempty native token already takes the first branch."
+      },
+      {
+        "behavior": "Preserve the leading text node's initial position",
+        "classification": "killed-in-scope",
+        "ids": [
+          "1896"
+        ],
+        "basis": "The public MDAST widget fixture kills the removed position copy by checking the leading text start across supplementary text and CRLF."
       }
     ],
     "src/security/resource-url.js": [
@@ -1840,11 +1829,11 @@
           "ids": [
             "2033"
           ],
-          "evidence": "test/mdast-resources.test.js:10; docs/security-model.md",
+          "evidence": "src/security/resource-url.js, native URL parsing and the null guard",
           "boundary": "Shared resource URL policy",
           "owner": "package maintainer",
-          "residualRiskOrInvariant": "Changes to the parsed scheme predicate can alter shared resource policy.",
-          "revisitTrigger": "Recheck existing benign policy conformance at real image/link consumers and infer equivalence only from the actual guard expression and native inputs."
+          "residualRiskOrInvariant": "This variant makes the native parse-result guard unconditional. A failed parse can then throw instead of returning a destination refusal.",
+          "revisitTrigger": "Exercise a benign destination that produces a null native parse through a real link or image consumer. Check the expected literal preservation and diagnostic."
         }
       }
     ],

@@ -90,5 +90,9 @@ test("either enabled table layout option reports omitted presentation", () => {
       ]),
       [["STEAM_TABLE_LAYOUT_OMITTED", "lossy", 0, source.length]],
     );
+    assert.match(
+      result.diagnostics[0]?.message ?? "",
+      /\b(border|width|presentation)\b/i,
+    );
   }
 });
