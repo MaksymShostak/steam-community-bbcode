@@ -166,6 +166,7 @@ test("a longer unknown tag name is not recognized as a horizontal rule", () => {
   assert.ok(bold?.type === "steamTag");
   assert.equal(bold.tagName, "b");
   assert.equal(bold.closingTagName, "b");
+  assert.equal(bold.rawSource, "[b]x[/b]");
   assert.equal(bold.children.length, 1);
   const [text] = bold.children;
   assert.ok(text?.type === "steamText");

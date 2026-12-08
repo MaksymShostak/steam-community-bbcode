@@ -304,6 +304,10 @@ try {
     "",
     runtime,
   );
+  const systemRoot = process.env["SystemRoot"];
+  const windowsShell =
+    process.env["ComSpec"] ||
+    (systemRoot ? join(systemRoot, "System32", "cmd.exe") : "cmd.exe");
   const registeredCoverage =
     process.platform === "win32"
       ? runBytes(
@@ -316,7 +320,7 @@ try {
           ],
           consumer,
           "",
-          "cmd.exe",
+          windowsShell,
         )
       : runBytes(
           ["coverage", "--format=json"],

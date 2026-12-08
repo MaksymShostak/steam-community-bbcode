@@ -274,6 +274,20 @@ It checks the paired nested bold tag, the table-layout warning's explanation, an
 The fresh report `final-local-bin-review-focus.json` has SHA-256 `652bc1f9520287b17c6eda216b37b0d7a7e8c5ff437ac2e17f8dd56ca8636b33`.
 The tracked index now records 72 distinct focused historical kills and 136 open `needs-evidence` IDs with their assigned follow-up.
 
+### Configured Windows shell follow-up
+
+The Windows shim uses `ComSpec` or the command shell under `SystemRoot`.
+The installed consumer check passed with System32 omitted from its process PATH and the configured shell present.
+The parser test also verifies the exact raw source of the nested paired bold tag.
+All 18 focused parser cases passed.
+The restricted-path log is `artifacts/mutation-follow-up/qualification-168db4d-restricted-path.log` with SHA-256 `c9ed7206ccf41567292123629d50632c9e90b9e4b902372cf13ff95a2fb5a63e`.
+These checks used `168db4d8f79aa4f9632973c664a823e0a565f941` with the following blobs:
+
+| Path                                | Tested Git blob                            |
+| ----------------------------------- | ------------------------------------------ |
+| `scripts/test-package-consumers.js` | `08caca0ae31eb03adfba9bc7ea830c24332467f9` |
+| `test/parse-contract.test.js`       | `39b4c0b0b474d4472607eceaaed22d97e83e2094` |
+
 The maintainer deferred both full mutation profiles to GitHub Actions.
 The local library process started on `80400ef9e977d89a54d8f51fc328ac33226245b8` and was cancelled in progress before a full report was written.
 Its workers exited and the CLI profile had yet to start.
