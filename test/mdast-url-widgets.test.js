@@ -184,6 +184,7 @@ test("widget recognition requires the recorded host, complete path and identifie
     "https://steamcommunity.com/sharedfiles/filedetails/",
     "https://steamcommunity.com/sharedfiles/filedetails/extra?id=123",
     "https://steamcommunity.com/not/sharedfiles/filedetails?id=123",
+    "https://steamcommunity.com/sharedfiles/filedetails?id=abc123",
     "https://steamcommunity.com/sharedfiles/filedetails?id=123abc",
     "https://steamcommunity.com/id/example/inventory/#440_2_123abc",
     "https://steamcommunity.com/id/example/inventory/#440_2",
