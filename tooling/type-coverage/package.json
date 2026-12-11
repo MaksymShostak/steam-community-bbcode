@@ -12,7 +12,7 @@
     "check:api-docs": "type-coverage --project ../api-docs/tsconfig.json --not-only-in-cwd --at-least 100 --is 100 --strict --detail --report-semantic-error"
   },
   "devDependencies": {
-    "@types/node": ">=26.6.11",
+    "@types/node": ">=26.6.12",
     "type-coverage": ">=2.31.2",
     "type-coverage-core": ">=2.31.2",
     "typescript": ">=6.0.3 <7"
