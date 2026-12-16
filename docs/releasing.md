@@ -56,7 +56,8 @@ The existing authored JavaScript, CLI, declaration contracts, licence and packag
 
 Native npm audits the actual installed production graph with the same low-severity floor as dependency review and emits its CycloneDX SBOM.
 
-The local candidate directory retains the archive, native pack inventory, consumer report, audit, SBOM, Git revision and dirty-state marker, archive SHA-256/SHA-512 integrity, and `SHA256SUMS`. Schema version 2 records the hosted repository ID, ref, workflow revision, run/attempt, tag and qualification results.
+The local candidate directory retains the archive, native pack inventory, consumer report, audit, SBOM, Git revision and dirty-state marker, archive SHA-256/SHA-512 integrity, and `SHA256SUMS`.
+Schema version 2 records the hosted repository ID, ref, workflow revision, run/attempt, tag and qualification results.
 Local candidates record `release: null` and cannot pass the hosted publication gate.
 
 Hosted Release logs the candidate's diagnostic evidence, then `npm run generate:release-transfer` stages the exact tarball, unchanged `candidate.json` and `pack-actual.json`, and generated `production.cdx.json` into `artifacts/release-transfer/`.

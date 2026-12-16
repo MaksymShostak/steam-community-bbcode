@@ -98,14 +98,18 @@ Chevrotain was promoted to a runtime dependency after the grammar qualification 
 
 ## Rights and boundaries
 
-The package and authored tests/scripts are AGPL-3.0-only. Root MIT/Klei licensing is unchanged.
+The package and authored tests/scripts are AGPL-3.0-only.
+Root MIT/Klei licensing is unchanged.
 The full licence is from the SPDX licence-list-data project's [AGPL-3.0-only text](https://raw.githubusercontent.com/spdx/license-list-data/main/text/AGPL-3.0-only.txt), SHA-256 `d8a6cc31abc16b6748c7a21f21611f5a1ec33f67d22ca23d7da1c19b95496bee`.
 PowerShell/curl TLS retrieval failed with host credential errors; Node's HTTPS fetch retrieved the complete text.
 No TLS validation or host setting was disabled.
 
 Direct MDAST, micromark, BBob and definition packages carry MIT permission and notice obligations.
 BBob's two locked companion packages have the identical MIT licence SHA-256 `a2f19878ad19b733e3b97f0118f0282c2ba70e6161076539fa4c23b9158dfe91`.
-Chevrotain and TypeScript carry Apache-2.0 terms, including licence/notice retention, patent terms and modified-file notices if their source is modified. Their source is not patched or copied into the implementation. Ajv is MIT. type-coverage's published tarball omits a licence file; the exact version's upstream [MIT licence](https://raw.githubusercontent.com/plantain-00/type-coverage/v2.30.1/LICENSE) was inspected. No paid account, hosted service, telemetry integration, or remote fetching is needed by these transformation libraries. npm/pip dependency acquisition is development setup only.
+Chevrotain and TypeScript carry Apache-2.0 terms, including licence/notice retention, patent terms and modified-file notices if their source is modified.
+Their source is not patched or copied into the implementation.
+Ajv is MIT. type-coverage's published tarball omits a licence file; the exact version's upstream [MIT licence](https://raw.githubusercontent.com/plantain-00/type-coverage/v2.30.1/LICENSE) was inspected.
+No paid account, hosted service, telemetry integration, or remote fetching is needed by these transformation libraries. npm/pip dependency acquisition is development setup only.
 The explicit [licence compatibility assessment](licensing-review.md) completes the current graph review and records the distribution obligations.
 Refresh it when dependency identities, copied material or the packaging boundary change.
 
@@ -119,7 +123,9 @@ The strict checker fails on `TagNode.toJSON()` and `TagNodeObject` optional coor
 The source-checkout reproduction in `comparison/bbob/README.md` preserves this result; no ambient declaration, vendor patch or checker suppression is authorized.
 
 [Chevrotain's maintained parsing DSL](https://chevrotain.io/docs/tutorial/step2_parsing.html) provides native grammar validation, CSTs and error reporting while keeping grammar authoring in JavaScript.
-Its [lexer contracts](https://chevrotain.io/docs/guide/resolving_lexer_errors.html) provide source positions and explicit lexical modes/pattern capabilities. This fits the residual custom gap: a Steam dialect grammar and semantic interpretation, not a replacement parser engine. [Peggy](https://peggyjs.org/documentation.html) is a maintained alternative, with an additional generated-parser lifecycle.
+Its [lexer contracts](https://chevrotain.io/docs/guide/resolving_lexer_errors.html) provide source positions and explicit lexical modes/pattern capabilities.
+This fits the residual custom gap: a Steam dialect grammar and semantic interpretation, not a replacement parser engine.
+[Peggy](https://peggyjs.org/documentation.html) is a maintained alternative, with an additional generated-parser lifecycle.
 Neither candidate is a full Steam converter.
 Subsequent Chevrotain grammar qualification passed 24 checks, including 3,000 seeded/shrunk bounded-source cases, strict JSDoc, 2003/2003 typed references, native CST nesting/offsets, attribute preservation, opaque regions, malformed-source diagnostics and runtime resource limits.
 This qualifies the parser foundation; MDAST transformation and conformance remain.
@@ -140,7 +146,12 @@ The residual custom responsibility is destination policy: active schemes, relati
 URL parsing never authorizes or performs fetching.
 
 The live [GitHub Markdown endpoint](https://docs.github.com/en/rest/markdown/markdown) was exercised with synthetic public text, without credentials or repository context.
-It removed `<u>`, retained `<ins>`, and retained generated details/summary, strong text, tables and deletion while escaping HTML-shaped source. `<ins>` denotes insertion; it is not adopted as an equivalent underline semantic. The default underline policy therefore remains diagnosed plain-text loss. Evidence request, response and hashes are retained in `artifacts/github-rendering/` for review, not treated as a permanent guarantee of GitHub behavior. `qualify:github` is an explicit live command, separate from offline checks. Collapsed-section syntax is documented by [GitHub](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/organizing-information-with-collapsed-sections).
+It removed `<u>`, retained `<ins>`, and retained generated details/summary, strong text, tables and deletion while escaping HTML-shaped source.
+`<ins>` denotes insertion; it is not adopted as an equivalent underline semantic.
+The default underline policy therefore remains diagnosed plain-text loss.
+Evidence request, response and hashes are retained in `artifacts/github-rendering/` for review, not treated as a permanent guarantee of GitHub behavior.
+`qualify:github` is an explicit live command, separate from offline checks.
+Collapsed-section syntax is documented by [GitHub](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/organizing-information-with-collapsed-sections).
 
 ## Accepted type coverage decision
 
@@ -211,7 +222,9 @@ A missing-closer diagnostic requires a recognized tag.
 Known malformed tags, incomplete headers and unmatched closers remain diagnosed; explicitly paired unknown constructs retain their whole body without activating nested formatting.
 Valve's `[noparse]` continues to express explicitly literal source.
 
-Flow construction removes ordinary ASCII spaces/tabs and LF/CRLF/CR at the edges of text adjoining an explicit converted block or list-item delimiter. Separators between blocks and after item markers are layout in this conversion policy. Document edges without a block/item boundary, interior paragraph separators, inline spaces, nonbreaking spaces, code/noparse payloads, link labels and literal fallback are preserved.
+Flow construction removes ordinary ASCII spaces/tabs and LF/CRLF/CR at the edges of text adjoining an explicit converted block or list-item delimiter.
+Separators between blocks and after item markers are layout in this conversion policy.
+Document edges without a block/item boundary, interior paragraph separators, inline spaces, nonbreaking spaces, code/noparse payloads, link labels and literal fallback are preserved.
 Only text created from ordinary Steam text is eligible; the immutable source syntax, source spans and original document are unchanged.
 Nonbreaking text before a first list marker requires the existing whole-list preservation fallback instead of being silently discarded as indentation.
 
@@ -233,7 +246,9 @@ Sources: [Valve formatting help](https://steamcommunity.com/comment/WorkshopItem
 ## Native CLI composition (9 September 2026)
 
 Node 24.20.0 supplies stable `util.parseArgs`, filesystem streams, descriptor writes and fatal UTF-8 decoding.
-These supported interfaces cover the command's argument and I/O needs without another parser package. The remaining code selects the public converter, validates command-specific options, applies fidelity policy and emits its result. Native descriptor writes make closed-pipe errors observable at the CLI's I/O boundary and finish output before exit.
+These supported interfaces cover the command's argument and I/O needs without another parser package.
+The remaining code selects the public converter, validates command-specific options, applies fidelity policy and emits its result.
+Native descriptor writes make closed-pipe errors observable at the CLI's I/O boundary and finish output before exit.
 
 The existing default byte bound is enforced during input reads, before conversion; this is additional CLI acquisition protection, not a claim that native parser intermediate allocations are bounded.
 The package manifest adds only its native npm binary and a source-checkout command.
@@ -255,7 +270,8 @@ No vendor patch, alternate compiler, alias, shim or checker suppression is intro
 Windows host execution only accommodates native cleanup of the tool's own workers.
 
 Runtime thresholds remain 98% statements/lines/functions and 95% branches; mutation profiles each require 90%.
-Three modules containing only JSDoc and `export {}` have no executable behavior and are excluded from runtime coverage; their type/declaration contracts remain checked. Executable registry/diagnostic data remains measured.
+Three modules containing only JSDoc and `export {}` have no executable behavior and are excluded from runtime coverage; their type/declaration contracts remain checked.
+Executable registry/diagnostic data remains measured.
 See [testing](testing.md) for commands and limitations.
 
 Native npm 12 CycloneDX SBOM output describes each actual lock graph without installation scripts or a second dependency resolver.

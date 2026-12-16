@@ -25,7 +25,8 @@ Code containing a Steam code closer is preserved as literal source instead of be
 ## Resources and I/O
 
 The URL policy uses WHATWG URL parsing after rejecting controls and backslashes.
-Forward links allow HTTP/HTTPS, relative references and `mailto:`; images do not allow `mailto:`. Reverse resources require safe absolute URLs and reject Steam delimiter/quote characters.
+Forward links allow HTTP/HTTPS, relative references and `mailto:`; images do not allow `mailto:`.
+Reverse resources require safe absolute URLs and reject Steam delimiter/quote characters.
 Resource destinations are never fetched or verified for existence.
 The same destination policy applies to the original matched text of a bare URL widget.
 If a recognized widget fails that policy, conversion preserves its text and reports an input-scoped warning at the match.

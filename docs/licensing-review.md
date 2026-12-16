@@ -85,7 +85,9 @@ The fixture contains text and references, not copied game binaries or image asse
 Links do not establish rights to download and redistribute the referenced assets, and this implementation does not fetch them.
 
 Transfer the source, lockfiles, authored notices and retained review evidence together.
-Retained development/comparison dependencies are reproducible setup inputs, not part of the npm archive or a reason to copy `node_modules` into the new repository. Carry the retired comparator's results and licence receipts as historical evidence, without reintroducing its executable graph. If a separate offline bundle includes third-party implementations, carry their recovered full terms and bundled-code/data notices with it.
+Retained development/comparison dependencies are reproducible setup inputs, not part of the npm archive or a reason to copy `node_modules` into the new repository.
+Carry the retired comparator's results and licence receipts as historical evidence, without reintroducing its executable graph.
+If a separate offline bundle includes third-party implementations, carry their recovered full terms and bundled-code/data notices with it.
 
 ## Reproducible review record
 
@@ -97,7 +99,8 @@ Those terms continue to govern any separately retained copies of that historical
 The owner-approved retirement removes the 129-entry legacy Node comparison graph from current selection, leaving 447 entries across four npm environments and preserving the unchanged 66-entry production graph.
 The original and supplemental receipts remain intact; the table below identifies the source-handoff locks before the standalone release-tool additions.
 There are 38 uninstalled entries across platform-specific optional development compiler packages; their declared Apache terms and the selected compiler's notices are recorded without claiming an installed-file inspection for those platforms.
-Additional primary-source receipts record retrieval time, exact URL/revision, HTTP status and SHA-256. These local records supplement the existing SBOMs and archive/consumer checks; they are not included in Git or the npm archive and must be carried with the handoff.
+Additional primary-source receipts record retrieval time, exact URL/revision, HTTP status and SHA-256.
+These local records supplement the existing SBOMs and archive/consumer checks; they are not included in Git or the npm archive and must be carried with the handoff.
 
 | Lockfile relative to package              | SHA-256                                                            |
 | ----------------------------------------- | ------------------------------------------------------------------ |

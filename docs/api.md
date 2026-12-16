@@ -46,7 +46,8 @@ The full limit table and enforcement stages are in the [security model](security
 Every conversion result has `value`, `diagnostics` and `coverage`.
 `value` is a Steam-aware MDAST root for semantic conversion, or a string for either text output.
 Standard MDAST nodes represent standard semantics.
-Narrow Steam extensions retain underline, spoiler, attributed quote, pull quote, color, noparse and media/image metadata until target policy is applied. Native mdast/unist declaration contracts remain available to consumers.
+Narrow Steam extensions retain underline, spoiler, attributed quote, pull quote, color, noparse and media/image metadata until target policy is applied.
+Native mdast/unist declaration contracts remain available to consumers.
 
 GFM lowering removes empty presentation wrappers, combines equivalent adjacent or nested styles, and carries styles across paragraph boundaries.
 Native GFM serialization preserves whitespace within deletion using character references.
