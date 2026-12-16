@@ -1,5 +1,9 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "noEmit": true },
-  "include": ["bbob.test.js"]
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": [
+    "bbob.test.js"
+  ]
 }

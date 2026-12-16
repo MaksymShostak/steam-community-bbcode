@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 4,
+  "exclude": [
+    ".git/**",
+    "**/node_modules/**",
+    ".venv/**",
+    ".ruff_cache/**",
+    "**/__pycache__/**",
+    ".agent-tools/**",
+    ".agents/**",
+    ".claude/**",
+    ".codex/**",
+    ".sdlc/runtime/**",
+    ".sdlc/tmp/**",
+    "artifacts/**",
+    "coverage/**",
+    "types/**",
+    "docs/migration/sdlc-adoption/UPSTREAM.json",
+    "test/fixtures/steamify/historical-results.json"
+  ],
+  "runtimeControls": {
+    "maxManagedMemoryBytes": 134217728
+  },
+  "exceptions": [
+    {
+      "paths": [
+        "package-lock.json",
+        "**/package-lock.json"
+      ],
+      "owner": "Native npm lock writer",
+      "reason": "npm owns lock bytes and its exact root package key.",
+      "allowSourceRewrites": false,
+      "allowEmptyKeys": [
+        "/packages/"
+      ]
+    }
+  ]
+}

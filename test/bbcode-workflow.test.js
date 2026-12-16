@@ -663,7 +663,14 @@ for (const [document, job] of /** @type {const} */ ([
       );
       assert.equal(result.error, undefined);
       assert.equal(result.status, status, result.stdout + result.stderr);
-      assert.equal(result.stderr, "");
+      const stderr =
+        process.platform === "win32"
+          ? result.stderr.replace(
+              /^(?:bash(?:\.exe)?|sh): warning: could not find \/tmp, please create!\r?\n/u,
+              "",
+            )
+          : result.stderr;
+      assert.equal(stderr, "");
       const lines = result.stdout.trim().split("\n");
       const token = /^::stop-commands::([a-f0-9]{64})$/u.exec(
         lines[0] ?? "",

@@ -18,3 +18,8 @@ test/fixtures/
 tests/fixtures/
 test/documentation-fixtures/
 test/package-consumers/
+
+# The shared JSON Quality engine owns JSON formatting.
+**/*.json
+**/*.jsonl
+**/*.ndjson

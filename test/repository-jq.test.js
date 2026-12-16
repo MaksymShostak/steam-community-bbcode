@@ -30,7 +30,11 @@ function fixture(t) {
 }
 
 // Setup installs the actual publisher-checksummed binary before these tooling tests.
-const binary = () => readFileSync(repositoryJqPath());
+function verifiedExecutablePath() {
+  repositoryJqEnvironment();
+  return repositoryJqPath();
+}
+const binary = () => readFileSync(verifiedExecutablePath());
 
 test("jq acquisition installs verified publisher bytes and reuses them offline", async (t) => {
   const f = fixture(t);
@@ -131,7 +135,14 @@ test("concurrent native setup processes both accept the verified installation", 
     ["0", "1"].map((id) =>
       run(
         process.execPath,
-        ["--input-type=module", "-e", source, f.root, repositoryJqPath(), id],
+        [
+          "--input-type=module",
+          "-e",
+          source,
+          f.root,
+          verifiedExecutablePath(),
+          id,
+        ],
         { windowsHide: true, timeout: 15000 },
       ),
     ),

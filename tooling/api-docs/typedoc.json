@@ -11,7 +11,9 @@
     "../../src/mdast/steam-table-layout.js"
   ],
   "tsconfig": "../../tsconfig.json",
-  "plugin": ["typedoc-plugin-markdown"],
+  "plugin": [
+    "typedoc-plugin-markdown"
+  ],
   "readme": "none",
   "disableSources": true,
   "treatWarningsAsErrors": true,

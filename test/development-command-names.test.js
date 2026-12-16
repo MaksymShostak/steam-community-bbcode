@@ -17,6 +17,7 @@ const verbs = new Set([
   "install",
   "inspect",
   "lint",
+  "normalize",
   "pack",
   "publish",
   "qualify",

@@ -1,7 +1,11 @@
 {
   "all": true,
-  "src": ["src"],
-  "include": ["src/**/*.js"],
+  "src": [
+    "src"
+  ],
+  "include": [
+    "src/**/*.js"
+  ],
   "exclude": [
     "src/diagnostics/conversion-result.js",
     "src/mdast/steam-mdast-nodes.js",
@@ -12,6 +16,12 @@
   "lines": 98,
   "functions": 98,
   "branches": 95,
-  "reporter": ["text", "json", "json-summary", "html", "lcov"],
+  "reporter": [
+    "text",
+    "json",
+    "json-summary",
+    "html",
+    "lcov"
+  ],
   "reports-dir": "artifacts/runtime-coverage"
 }

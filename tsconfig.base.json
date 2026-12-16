@@ -10,9 +10,13 @@
     "noFallthroughCasesInSwitch": true,
     "skipLibCheck": false,
     "target": "ES2022",
-    "lib": ["ES2022"],
+    "lib": [
+      "ES2022"
+    ],
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
-    "types": ["node"]
+    "types": [
+      "node"
+    ]
   }
 }

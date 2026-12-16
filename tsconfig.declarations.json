@@ -8,5 +8,7 @@
     "rootDir": "src",
     "outDir": "types"
   },
-  "include": ["src/**/*.js"]
+  "include": [
+    "src/**/*.js"
+  ]
 }
