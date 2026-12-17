@@ -12,6 +12,6 @@
   "devDependencies": {
     "@bbob/parser": ">=4.5.0",
     "typescript": ">=7.0.2",
-    "@types/node": ">=26.6.11"
+    "@types/node": ">=26.6.12"
   }
 }
